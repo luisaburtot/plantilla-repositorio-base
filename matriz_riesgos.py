@@ -1,5 +1,6 @@
-"""Matriz de riesgos del proyecto: flujo RAG (indexar_corpus.py, recuperacion.py,
-registro_rag.py) y enrutamiento de mensajes de soporte (enrutamiento.py).
+"""Matriz de riesgos del proyecto: servicio RAG (servicio_rag.py y sus piezas:
+indexar_corpus.py, recuperacion.py, registro_rag.py) y enrutamiento de mensajes
+de soporte (enrutamiento.py).
 
 Cada fila: riesgo concreto, probabilidad 1-5, impacto 1-5 y una mitigación que
 apunta a algo ya construido, con su número de bloque.
@@ -32,14 +33,18 @@ mis_riesgos = [
     {"riesgo": "Inyeccion de prompt via documento recuperado del vector store",
      "probabilidad": 2,  # el corpus son 5 documentos escritos por mi, sin texto de usuarios
      "impacto": 4,       # cambia la respuesta del modelo o expone las instrucciones
-     "mitigacion": "filtrar_documentos_sospechosos de logging_rag.py (Bloque 31, aun no "
-                   "conectado a recuperacion.py) y prompt v2 anti-inyeccion registrado (Bloque 32)"},
-    # Supervisión: el acceso a los logs requiere aprobación (quién puede leerlos).
+     "mitigacion": "filtrar_documentos_sospechosos en servicio_rag.py sobre el page_content "
+                   "de cada Document, antes de armar el prompt (Bloque 31), y prompt v2 "
+                   "anti-inyeccion registrado (Bloque 32)"},
+    # Supervisión: antes de compartir logs/servicio_rag.jsonl, una persona corre
+    # test_gate2.py (test_3) y revisa el archivo.
     {"riesgo": "Datos personales del usuario guardados en los logs con el mensaje completo",
      "probabilidad": 3,  # los mensajes de soporte suelen traer nombres o correos
      "impacto": 4,       # copia sin auditar de datos personales
-     "mitigacion": "Registrar longitud/huella en vez del contenido (Bloque 31, logging_rag.py)"},
-    # Supervisión: grafo_supervision.py, interrupt() antes de activar la versión.
+     "mitigacion": "servicio_rag.py registra solo longitudes, conteos y huellas (Bloque 31); "
+                   "test_3 de test_gate2.py lo comprueba"},
+    # Supervisión: grafo_supervision.py, interrupt() antes de activar la versión;
+    # servicio_rag.py solo usa la versión nueva si una persona la aprueba.
     {"riesgo": "Cambio del prompt del flujo RAG sin registro hace que las respuestas dejen de citar fuentes",
      "probabilidad": 3,  # el prompt se ajusta seguido
      "impacto": 3,       # respuestas sin citas ni aviso de contexto insuficiente

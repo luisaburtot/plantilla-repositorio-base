@@ -19,3 +19,5 @@ pytest
 langchain-chroma
 chromadb
 langchain-text-splitters
+langgraph
+langchain-classic
