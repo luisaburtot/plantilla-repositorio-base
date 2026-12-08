@@ -16,3 +16,6 @@ langchain-google-genai
 
 # Pruebas automatizadas.
 pytest
+langchain-chroma
+chromadb
+langchain-text-splitters
