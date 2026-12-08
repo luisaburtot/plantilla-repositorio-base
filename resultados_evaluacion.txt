@@ -1,0 +1,14 @@
+Fecha: 2026-12-08
+Configuracion: k=3, chunk_size=200, chunk_overlap=30
+
+0.33 1.00 que hace el cliente si una llamada tarda demasiado
+0.33 1.00 cuantas veces se reintenta una llamada que da TimeoutError
+0.33 1.00 que pasa si la clave de api es invalida
+0.33 1.00 se reintentan los errores de autenticacion
+0.33 1.00 como se calcula el costo de una llamada
+0.33 1.00 como decide el agente que herramienta usar
+0.33 1.00 cuanto tarda en correr la suite de pruebas
+0.33 1.00 por que las pruebas no llaman a la api real
+0.00 n/a cual es la capital de francia
+
+promedio -> precision: 0.296 recall: 1.000
