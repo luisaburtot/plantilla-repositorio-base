@@ -167,5 +167,7 @@ https://github.com/luisaburtot/plantilla-repositorio-base/tags
 | U2.5-Bloque28 | Latencia y costo del flujo RAG |
 | U2.6-Bloque29 | Dataset validado para personalización con PEFT |
 | U2.6-Bloque30 | Decisión fundamentada de estrategia de personalización |
+| U2.7-Bloque31 | Logging estructurado, trace_id, consumo y filtro de inyección |
+| U2.7-Bloque32 | Versionado de prompts, punto de supervisión humana y matriz de riesgos |
 
 Para ver una entrega en particular: https://github.com/luisaburtot/plantilla-repositorio-base/tree/U2.6-Bloque30 (se cambia el nombre de la etiqueta al final).
