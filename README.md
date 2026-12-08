@@ -149,3 +149,23 @@ La opción 3 gasta 3 peticiones de cada uno de los dos modelos.
   dependencias entre proyectos distintos.
 - Todo el trabajo que se entrega en este programa vive en un repositorio de
   GitHub, sin excepción.
+
+## Entregas por bloque (etiquetas)
+
+Cada actividad entregada tiene una etiqueta (tag) en GitHub con su unidad y su bloque. En la lista de etiquetas se puede ver el repositorio tal como quedó al entregar cada módulo:
+
+https://github.com/luisaburtot/plantilla-repositorio-base/tags
+
+| Etiqueta | Entrega |
+|---|---|
+| U2.3-Bloque18 | Chain de tres pasos con LangChain |
+| U2.3-Bloque19-20 | Enrutamiento condicional, manejo de errores y verificación de extremo a extremo |
+| U2.4-Bloque23 | Límites de autonomía del agente |
+| U2.5-Bloque24 | Indexación del corpus y persistencia en Chroma |
+| U2.5-Bloque26 | Recuperación semántica y prompt dinámico con citas |
+| U2.5-Bloque27 | Evaluación de precisión y recall de la recuperación |
+| U2.5-Bloque28 | Latencia y costo del flujo RAG |
+| U2.6-Bloque29 | Dataset validado para personalización con PEFT |
+| U2.6-Bloque30 | Decisión fundamentada de estrategia de personalización |
+
+Para ver una entrega en particular: https://github.com/luisaburtot/plantilla-repositorio-base/tree/U2.6-Bloque30 (se cambia el nombre de la etiqueta al final).
