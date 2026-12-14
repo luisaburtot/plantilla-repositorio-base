@@ -37,7 +37,31 @@ Diagrama: docs/diagrama_arquitectura.png
 - Empaquetado: imagen Docker del servicio, levantada con Docker Compose; un segundo archivo de composición suma el laboratorio, donde Suricata observa el tráfico entre el Atacante y la Víctima y el Bloqueador aplica con nftables las decisiones de bloqueo, todo en una red aislada.
 
 ## 4. Criterios de aceptación
-[PENDIENTE: se completa en el Bloque 34]
+- CA-01 (RF-01): Con las 10 alertas de prueba cargadas, al pedir la lista al endpoint de alertas, la respuesta es un JSON con 10 elementos y cada uno incluye los campos "id", "firma", "severidad", "origen", "destino" y "ruta".
+- CA-02 (RF-01): Con el laboratorio en marcha, cuando el atacante pide la página "/admin" de la víctima, la lista de alertas incluye en menos de 10 segundos una alerta nueva de la firma 1000001.
+- CA-03 (RF-02): Al pedir el análisis de una alerta de prueba de la firma 1000001, la respuesta es un JSON que incluye los campos "gravedad", "accion" y "fuentes".
+- CA-04 (RF-02): Al pedir el análisis de una alerta de prueba de la firma 1000001, "fuentes" contiene "P-01.md" y "accion" vale "bloquear".
+- CA-05 (RF-02): Al pedir el análisis de una alerta de prueba de la firma 1000009, que no tiene procedimiento, "fuentes" va vacía y "accion" vale "escalar".
+- CA-06 (RF-03): En modo supervisado, tras pedir el análisis de una alerta de prueba de la firma 1000001, el endpoint de decisión muestra el bloqueo de su dirección de origen con "estado" igual a "pendiente".
+- CA-07 (RF-03): En modo supervisado, al aprobar en el endpoint de decisión el bloqueo pendiente de una alerta de prueba de la firma 1000001, la respuesta trae "estado" igual a "aprobado" y "decidido_por" igual a "persona".
+- CA-08 (RF-03): En modo supervisado, al rechazar en el endpoint de decisión el bloqueo pendiente de una alerta de prueba de la firma 1000001, la respuesta trae "estado" igual a "rechazado" y "decidido_por" igual a "persona".
+- CA-09 (RF-04): En modo automático, tras pedir el análisis de una alerta de prueba de la firma 1000001, cuyo procedimiento "P-01.md" autoriza el bloqueo automático, el endpoint de decisión muestra su bloqueo con "estado" igual a "aprobado" y "decidido_por" igual a "agente".
+- CA-10 (RF-04): En modo automático, tras pedir el análisis de una alerta de prueba de la firma 1000002, cuyo procedimiento "P-02.md" no autoriza el bloqueo automático, el endpoint de decisión muestra su bloqueo con "estado" igual a "pendiente".
+- CA-11 (RF-05): Con un plazo de bloqueo de 60 segundos, tras aprobarse el bloqueo de una alerta de prueba, el endpoint de decisión lo muestra con la dirección de origen de esa alerta y "vence_en" igual a 60.
+- CA-12 (RF-05): Con el laboratorio en marcha, tras aprobarse el bloqueo de la dirección del atacante, sus peticiones a la víctima dejan de recibir respuesta en menos de 10 segundos.
+- CA-13 (RF-05): Con un plazo de bloqueo de 60 segundos, a los 90 segundos de aprobado el bloqueo las peticiones del atacante a la víctima vuelven a recibir respuesta.
+- CA-14 (RNF-01): Al pedir el análisis de las 10 alertas de prueba con el modelo simulado, al menos 9 responden en menos de 5 segundos.
+- CA-15 (RNF-02): Tras pedir el análisis de las 10 alertas de prueba, ninguna línea del registro del servicio contiene el texto "/admin" de la petición del atacante ni la frase "Bloquear la dirección de origen" del procedimiento "P-01.md".
+- CA-16 (RNF-03): Siguiendo solo el README en un equipo limpio y sin clave configurada, el servicio responde a CA-01 en menos de 10 minutos.
+- CA-17 (RNF-04): Al pedir el análisis de las 10 alertas de prueba, al menos 8 respuestas traen en "fuentes" el procedimiento de su firma: "P-01.md" para la firma 1000001 y "P-02.md" para la firma 1000002.
+- CA-18 (RNF-05): Tras decidir los 10 bloqueos de prueba, 5 en modo supervisado y 5 en modo automático, el registro de decisiones tiene 10 líneas y cada una incluye "fecha", "modo" y "decidido_por".
 
 ## 5. Plan de construcción por hitos
-[PENDIENTE: se completa en el Bloque 34]
+Horas disponibles: 60 h
+Margen de imprevistos: 12 h
+- H1 (6 h): Servicio FastAPI que lista las alertas del laboratorio con su ruta de triaje. Cubre: RF-01. Se comprueba con: CA-01, CA-02.
+- H2 (3 h): Análisis de cada alerta con el procedimiento de su firma citado. Cubre: RF-02. Se comprueba con: CA-03, CA-04, CA-05.
+- H3 (4 h): Decisión de bloqueo en modo supervisado y en modo automático. Cubre: RF-03, RF-04. Se comprueba con: CA-06, CA-07, CA-08, CA-09, CA-10.
+- H4 (4,5 h): Bloqueador que corta en el laboratorio el tráfico de la dirección aprobada, con una regla que vence sola. Cubre: RF-05. Se comprueba con: CA-11, CA-12, CA-13.
+- H5 (2 h): Servicio empaquetado en contenedores. Cubre: RNF-03. Se comprueba con: CA-16.
+- H6 (18 h): Pruebas, documentación y ensayo de la defensa. Cubre: RNF-01, RNF-02, RNF-04, RNF-05. Se comprueba con: CA-14, CA-15, CA-17, CA-18.
