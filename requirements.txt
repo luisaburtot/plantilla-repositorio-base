@@ -21,3 +21,10 @@ chromadb
 langchain-text-splitters
 langgraph
 langchain-classic
+
+# Servicio web del proyecto final, con la versión fija: FastAPI, el servidor
+# Uvicorn, los modelos de Pydantic y la librería del cliente de pruebas.
+fastapi==0.143.0
+uvicorn==0.46.0
+pydantic==2.13.3
+httpx2==2.13.0
