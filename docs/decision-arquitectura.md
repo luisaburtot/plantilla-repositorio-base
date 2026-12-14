@@ -24,7 +24,7 @@ AI_MODEL=gemini-3.1-flash-lite
 
 ## Diagrama de arquitectura
 
-![Arquitectura de la miniaplicación](diagrama_arquitectura.png)
+![Arquitectura de la miniaplicación](diagrama_miniaplicacion.png)
 
 El modelo entra en el flujo en un punto único: `armar_peticion()` lee `AI_MODEL`
 desde el `.env` y lo inserta en la URL del endpoint. Las otras tres funciones

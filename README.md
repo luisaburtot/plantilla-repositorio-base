@@ -129,7 +129,7 @@ La opción 3 gasta 3 peticiones de cada uno de los dos modelos.
   - `test_consistencia.py` : repite cada prompt y mide qué tan seguido entrega
     un JSON válido. Deja el resultado en `registro_resultados.json`.
 - `docs/` : documentación técnica.
-  - `diagrama_arquitectura.png` : el flujo completo de una petición.
+  - `diagrama_miniaplicacion.png` : el flujo completo de una petición de la miniaplicación.
   - `decision-arquitectura.md` : por qué se eligió el modelo que usa la aplicación.
 - `tests/` : reservada para pruebas automatizadas, que se agregan más adelante en
   el programa.
