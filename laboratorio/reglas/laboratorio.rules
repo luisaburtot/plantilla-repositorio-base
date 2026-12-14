@@ -1,0 +1,11 @@
+# Reglas del laboratorio. Los identificadores (sid) desde 1000000 son los
+# reservados para reglas propias.
+
+# Petición HTTP al panel de administración de la víctima.
+alert http any any -> any any (msg:"LAB acceso al panel de administracion"; flow:established,to_server; http.uri; content:"/admin"; priority:1; sid:1000001; rev:1;)
+
+# Ping a la víctima (solicitud de eco ICMP).
+alert icmp any any -> any any (msg:"LAB sondeo con ping"; itype:8; priority:3; sid:1000002; rev:1;)
+
+# Petición HTTP que intenta leer un archivo de configuración.
+alert http any any -> any any (msg:"LAB lectura de un archivo de configuracion"; flow:established,to_server; http.uri; content:"/.git/config"; priority:2; sid:1000009; rev:1;)

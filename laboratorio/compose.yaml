@@ -1,0 +1,41 @@
+# Laboratorio aislado que produce alertas reales del detector de intrusos.
+# Un atacante hace peticiones a una víctima y Suricata observa ese tráfico.
+# Se levanta con: docker compose -f laboratorio/compose.yaml up -d
+name: laboratorio
+
+services:
+  # Servidor web que recibe las peticiones.
+  victima:
+    image: nginx:1.27-alpine
+    networks:
+      lab:
+        ipv4_address: 172.31.250.20
+
+  # Equipo desde el que se lanzan las peticiones de prueba.
+  atacante:
+    image: alpine:3.20
+    command: tail -f /dev/null
+    networks:
+      lab:
+        ipv4_address: 172.31.250.10
+
+  # Detector de intrusos. Comparte la red de la víctima para ver todo lo
+  # que le llega, y carga solo las reglas del laboratorio.
+  suricata:
+    image: jasonish/suricata:8.0
+    network_mode: "service:victima"
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+      - SYS_NICE
+    command: -i eth0 -k none -S /laboratorio/reglas/laboratorio.rules
+    volumes:
+      - ./reglas:/laboratorio/reglas:ro
+
+networks:
+  # Red interna: los contenedores se ven entre sí, pero no salen a internet.
+  lab:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
