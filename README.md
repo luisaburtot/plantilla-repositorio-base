@@ -133,6 +133,7 @@ La opción 3 gasta 3 peticiones de cada uno de los dos modelos.
   - `decision-arquitectura.md` : por qué se eligió el modelo que usa la aplicación.
   - `ficha_diseno_funcional.md` : ficha de diseño del proyecto final, un analista de alertas de Suricata.
   - `diagrama_arquitectura.png` : arquitectura del proyecto final.
+  - `revision_alcance.md` : revisión del alcance de la ficha, con la decisión sobre cada hallazgo.
 - `tests/` : reservada para pruebas automatizadas, que se agregan más adelante en
   el programa.
 - `postman/` y `.postman/` : configuración de la extensión Postman de VS Code.
@@ -173,6 +174,7 @@ https://github.com/luisaburtot/plantilla-repositorio-base/tags
 | U2.7-Bloque32 | Versionado de prompts, punto de supervisión humana y matriz de riesgos |
 | M2-Gate2 | Servicio RAG integrado: entrega del Gate 2 |
 | U3.1-Bloque33 | Ficha de diseño funcional del proyecto final: problema, alcance y arquitectura |
+| U3.1-Bloque34 | Ficha de diseño funcional completa: criterios de aceptación, plan por hitos y revisión del alcance |
 
 Para ver una entrega en particular: https://github.com/luisaburtot/plantilla-repositorio-base/tree/U2.6-Bloque30 (se cambia el nombre de la etiqueta al final).
 
