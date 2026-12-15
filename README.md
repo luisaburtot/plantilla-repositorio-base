@@ -12,7 +12,7 @@ por petición, una comparación de modelos y la validación del banco de prompts
 
 ## Requisitos
 
-- **Python 3.10 o superior.** Se desarrolló con Python 3.12.
+- **Python 3.11 o superior.** Se desarrolló con Python 3.12.
 - **Una llave de la API de Gemini**, que se crea en Google AI Studio:
   <https://aistudio.google.com/apikey>
 
@@ -27,7 +27,7 @@ git clone https://github.com/luisaburtot/plantilla-repositorio-base.git
 cd plantilla-repositorio-base
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp .env.example .env
 ```
 
@@ -38,7 +38,7 @@ git clone https://github.com/luisaburtot/plantilla-repositorio-base.git
 cd plantilla-repositorio-base
 python -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 copy .env.example .env
 ```
 
@@ -145,8 +145,13 @@ La opción 3 gasta 3 peticiones de cada uno de los dos modelos.
 - `cliente_externo.py` : ejecuta la tabla de casos contra el servicio en marcha, por HTTP.
 - `registrar_pruebas.py` : comprueba la cobertura de la tabla y escribe el registro de pruebas.
 - `pytest.ini` : configuración de pytest; sin indicar una ruta, `python -m pytest -q` ejecuta solo las pruebas de `tests/`.
+- `Dockerfile` : receta de la imagen de Docker del servicio; se construye con `docker build -t analista-alertas:0.2 .` y se ejecuta con `docker run -d --name analista -p 8000:8000 analista-alertas:0.2`.
+- `.dockerignore` : lo que Docker no debe copiar a la imagen (`.env`, `.git`, el entorno virtual, cachés, pruebas y documentación).
+- `verificar_dockerfile.py` : comprueba siete reglas del Dockerfile sin construir la imagen.
+- `verificar_imagen.py` : ejecuta la imagen en un contenedor y comprueba que responde, que no corre como administrador, que no lleva claves dentro, que pasa la tabla de casos y que se declara sana; se usa con `python verificar_imagen.py analista-alertas:0.2`.
 - `variables_entorno.py` : verifica que el `.env` se cargue, sin mostrar la llave.
-- `requirements.txt` : dependencias de Python; se instalan con un solo comando.
+- `requirements.txt` : librerías que el servicio usa al ejecutarse, con la versión fija; son las únicas que instala la imagen de Docker.
+- `requirements-dev.txt` : entorno local completo, con la versión fija: incluye `requirements.txt` y suma las librerías de prueba y las de los módulos anteriores; se instala con `pip install -r requirements-dev.txt`.
 - `.env.example` : plantilla de las variables de entorno, sin valores reales.
 - `.gitignore` : lo que Git no debe subir (`.env`, el entorno virtual, cachés).
 
@@ -185,6 +190,7 @@ https://github.com/luisaburtot/plantilla-repositorio-base/tags
 | U3.1-Bloque34 | Ficha de diseño funcional completa: criterios de aceptación, plan por hitos y revisión del alcance |
 | U3.2-Bloque35 | Servicio FastAPI del analista de alertas: endpoints tipados, documentación automática y verificador de criterios |
 | U3.2-Bloque36 | Validación de entradas, errores con formato común y pruebas del servicio con pytest y cliente HTTP externo |
+| U3.3-Bloque37 | Imagen de Docker del servicio: Dockerfile, .dockerignore, dependencias de ejecución y de prueba separadas, y verificadores del Dockerfile y de la imagen |
 
 Para ver una entrega en particular: https://github.com/luisaburtot/plantilla-repositorio-base/tree/U2.6-Bloque30 (se cambia el nombre de la etiqueta al final).
 
@@ -197,7 +203,7 @@ Para ver una entrega en particular: https://github.com/luisaburtot/plantilla-rep
 ```
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp .env.example .env
 ```
 
