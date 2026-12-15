@@ -134,13 +134,17 @@ La opción 3 gasta 3 peticiones de cada uno de los dos modelos.
   - `ficha_diseno_funcional.md` : ficha de diseño del proyecto final, un analista de alertas de Suricata.
   - `diagrama_arquitectura.png` : arquitectura del proyecto final.
   - `revision_alcance.md` : revisión del alcance de la ficha, con la decisión sobre cada hallazgo.
-- `servicio/` : servicio FastAPI del proyecto final (`esquemas.py`, `logica.py` y `main.py`); se arranca con `uvicorn servicio.main:app --reload`.
+  - `registro_pruebas.md` : registro de las pruebas del servicio, con una fila por caso; lo escribe `registrar_pruebas.py`.
+- `servicio/` : servicio FastAPI del proyecto final (`esquemas.py`, `logica.py`, `errores.py` y `main.py`); se arranca con `uvicorn servicio.main:app --reload`.
 - `datos/` : alertas de prueba capturadas en el laboratorio y procedimiento de cada firma.
 - `laboratorio/` : red aislada con Docker (atacante, víctima y Suricata) que produce las alertas de prueba.
-- `tests/` : reservada para pruebas automatizadas, que se agregan más adelante en
-  el programa.
+- `tests/` : pruebas automatizadas del servicio; `test_api.py` ejecuta la tabla de casos con `python -m pytest -q`.
 - `postman/` y `.postman/` : configuración de la extensión Postman de VS Code.
 - `verificar_servicio.py` : ejecuta contra el servicio los criterios de aceptación de la ficha.
+- `casos.py` : tabla de casos válidos e inválidos del servicio.
+- `cliente_externo.py` : ejecuta la tabla de casos contra el servicio en marcha, por HTTP.
+- `registrar_pruebas.py` : comprueba la cobertura de la tabla y escribe el registro de pruebas.
+- `pytest.ini` : configuración de pytest; sin indicar una ruta, `python -m pytest -q` ejecuta solo las pruebas de `tests/`.
 - `variables_entorno.py` : verifica que el `.env` se cargue, sin mostrar la llave.
 - `requirements.txt` : dependencias de Python; se instalan con un solo comando.
 - `.env.example` : plantilla de las variables de entorno, sin valores reales.
@@ -180,6 +184,7 @@ https://github.com/luisaburtot/plantilla-repositorio-base/tags
 | U3.1-Bloque33 | Ficha de diseño funcional del proyecto final: problema, alcance y arquitectura |
 | U3.1-Bloque34 | Ficha de diseño funcional completa: criterios de aceptación, plan por hitos y revisión del alcance |
 | U3.2-Bloque35 | Servicio FastAPI del analista de alertas: endpoints tipados, documentación automática y verificador de criterios |
+| U3.2-Bloque36 | Validación de entradas, errores con formato común y pruebas del servicio con pytest y cliente HTTP externo |
 
 Para ver una entrega en particular: https://github.com/luisaburtot/plantilla-repositorio-base/tree/U2.6-Bloque30 (se cambia el nombre de la etiqueta al final).
 
@@ -280,10 +285,10 @@ python -m pytest test_gate2.py -v
 
 Las pruebas 1 a 3 hacen una consulta real a Gemini cada una, con una pregunta que se responde con `doc0.md` y un correo de prueba que no debe aparecer en los logs.
 
-El resto de las pruebas del repositorio no llaman a la API:
+El resto de las pruebas del repositorio no llaman a la API. El punto pide las de toda la carpeta; sin él, pytest ejecuta solo las de `tests/`:
 
 ```
-python -m pytest -q --ignore=test_gate2.py
+python -m pytest -q . --ignore=test_gate2.py
 ```
 
 ### Dónde verificar cada pieza
