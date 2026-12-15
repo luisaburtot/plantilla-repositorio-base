@@ -146,16 +146,13 @@ def proponer_bloqueo(alerta, automatico):
 
 
 def analizar(alerta_id):
-    """Analiza una alerta con el procedimiento de su firma."""
+    """Analiza una alerta con el procedimiento de su firma.
+
+    Devuelve None si la alerta no existe.
+    """
     alerta = buscar_alerta(alerta_id)
     if alerta is None:
-        # Respuesta provisional para una alerta que no existe.
-        return {
-            "gravedad": "sin informacion",
-            "accion": "sin informacion",
-            "resumen": "No encuentro esa alerta.",
-            "fuentes": [],
-        }
+        return None
     gravedad = GRAVEDADES.get(alerta["severidad"], "baja")
     procedimiento = cargar_procedimientos().get(alerta["firma"])
     if procedimiento is None:
@@ -183,24 +180,18 @@ def analizar(alerta_id):
 
 
 def consultar_bloqueo(alerta_id):
-    """Devuelve el bloqueo de una alerta."""
-    if alerta_id in BLOQUEOS:
-        return BLOQUEOS[alerta_id]
-    # Respuesta provisional para una alerta que no tiene bloqueo.
-    return {
-        "alerta_id": alerta_id,
-        "direccion": "",
-        "estado": "sin bloqueo",
-        "modo": modo_actual(),
-        "decidido_por": "",
-        "fecha": "",
-        "vence_en": 0,
-    }
+    """Devuelve el bloqueo de una alerta, o None si no tiene ninguno."""
+    return BLOQUEOS.get(alerta_id)
 
 
 def decidir(alerta_id, decision):
-    """Registra la decisión de una persona sobre un bloqueo pendiente."""
+    """Registra la decisión de una persona sobre un bloqueo pendiente.
+
+    Devuelve el bloqueo como queda, o None si la alerta no tiene ninguno.
+    """
     bloqueo = consultar_bloqueo(alerta_id)
+    if bloqueo is None:
+        return None
     # Solo cambia un bloqueo pendiente, y solo con una decisión conocida.
     if bloqueo["estado"] != "pendiente" or decision not in ESTADOS:
         return bloqueo

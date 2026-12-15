@@ -1,10 +1,11 @@
 """Modelos de lo que entra y sale de los endpoints del servicio.
 
 Cada modelo describe la forma de un JSON. Todos los campos llevan una
-descripción, que FastAPI publica en la documentación, y el campo de entrada
-lleva además un ejemplo.
+descripción, que FastAPI publica en la documentación. El campo de entrada
+lleva además su regla y un ejemplo, y los dos últimos modelos describen la
+forma común de los errores.
 """
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Alerta(BaseModel):
@@ -32,7 +33,11 @@ class Analisis(BaseModel):
 
 
 class Decision(BaseModel):
+    # Los espacios del principio y del final se quitan antes de validar.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     decision: str = Field(
+        pattern=r"^(aprobar|rechazar)$",
         description="Decision de la persona: aprobar o rechazar.",
         examples=["aprobar"],
     )
@@ -42,7 +47,7 @@ class Bloqueo(BaseModel):
     alerta_id: str = Field(description="Alerta que origino el bloqueo.")
     direccion: str = Field(description="Direccion de origen a bloquear.")
     estado: str = Field(
-        description="Estado: pendiente, aprobado, rechazado o sin bloqueo."
+        description="Estado: pendiente, aprobado o rechazado."
     )
     modo: str = Field(
         description="Modo de decision: supervisado o automatico."
@@ -55,4 +60,17 @@ class Bloqueo(BaseModel):
     )
     vence_en: int = Field(
         description="Segundos que dura el bloqueo una vez aplicado."
+    )
+
+
+class CampoInvalido(BaseModel):
+    campo: str = Field(description="Campo que no cumple la regla.")
+    problema: str = Field(description="Que regla incumple.")
+
+
+class ErrorRespuesta(BaseModel):
+    codigo: str = Field(description="Codigo estable del error.")
+    mensaje: str = Field(description="Explicacion legible del error.")
+    campos: list[CampoInvalido] | None = Field(
+        default=None, description="Detalle por campo, si aplica."
     )
