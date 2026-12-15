@@ -1,0 +1,29 @@
+# Entorno local completo, con la versión fija. Se instala con:
+#   pip install -r requirements-dev.txt
+
+# Lo que el servicio usa al ejecutarse.
+-r requirements.txt
+
+# Pruebas del servicio: la librería del cliente de pruebas y pytest.
+httpx2==2.13.0
+pytest==9.1.1
+
+# Cliente HTTP con el que se llama a la API REST de Gemini (src/consumir_gemini.py).
+requests==2.34.2
+
+# Carga las variables del archivo .env (GEMINI_API_KEY y AI_MODEL).
+python-dotenv==1.2.4
+
+# SDK oficial de Google para Gemini; lo usa también langchain-google-genai.
+google-genai==3.7.0
+
+# LangChain y su conector con Gemini.
+langchain==1.5.2
+langchain-google-genai==4.5.4
+
+# Índice vectorial, división de textos, grafos y cadenas clásicas de LangChain.
+langchain-chroma==1.2.0
+chromadb==1.5.9
+langchain-text-splitters==1.2.0
+langgraph==1.2.25
+langchain-classic==1.1.0
