@@ -1,9 +1,14 @@
 """Captura en el laboratorio las alertas de prueba del detector de intrusos.
 
-Levanta el laboratorio (víctima, atacante y Suricata), lanza desde el
-atacante las peticiones de prueba, espera las alertas que Suricata escribe
-en su registro eve.json y las guarda en datos/alertas_prueba/eve.json.
-Al terminar apaga el laboratorio.
+Levanta la víctima, el atacante y Suricata, lanza desde el atacante las
+peticiones de prueba, espera las alertas que Suricata escribe en su
+registro eve.json y las guarda en datos/alertas_prueba/eve.json. Al
+terminar apaga lo que levantó.
+
+Usa los dos archivos de composición con un nombre de proyecto propio,
+"captura", para no tocar los contenedores de la solución. La red del
+laboratorio es la misma, así que la solución no puede estar levantada con
+su laboratorio mientras se captura.
 
 Las peticiones de prueba son 10 y cada una activa una regla:
   - 4 peticiones a la página /admin de la víctima (firma 1000001);
@@ -21,8 +26,14 @@ import subprocess
 import sys
 import time
 
-# Comando base para manejar el laboratorio.
-COMPOSE = ["docker", "compose", "-f", "laboratorio/compose.yaml"]
+# Comando base para manejar el laboratorio de la captura.
+COMPOSE = [
+    "docker", "compose", "-p", "captura",
+    "-f", "compose.yaml", "-f", "laboratorio/compose.yaml",
+]
+
+# Servicios que necesita la captura.
+SERVICIOS = ["victima", "atacante", "suricata"]
 
 # Registro que escribe Suricata dentro de su contenedor.
 EVE = "/var/log/suricata/eve.json"
@@ -114,10 +125,13 @@ def capturar():
     print("1. Levantando el laboratorio")
     # Sin capturar la salida, para que se vea la descarga de las imágenes.
     arranque = subprocess.run(
-        COMPOSE + ["up", "-d"], stdin=subprocess.DEVNULL
+        COMPOSE + ["up", "-d"] + SERVICIOS, stdin=subprocess.DEVNULL
     )
     if arranque.returncode != 0:
-        print("El laboratorio no levantó.")
+        print(
+            "El laboratorio no levantó. Si la solución está levantada con "
+            "su laboratorio, apágala antes de capturar."
+        )
         return False
 
     print("2. Esperando a que Suricata empiece a observar la red")

@@ -1,9 +1,22 @@
-# Laboratorio aislado que produce alertas reales del detector de intrusos.
-# Un atacante hace peticiones a una víctima y Suricata observa ese tráfico.
-# Se levanta con: docker compose -f laboratorio/compose.yaml up -d
-name: laboratorio
+# Segundo archivo de composición: suma a la solución el laboratorio aislado.
+# Un atacante hace peticiones a una víctima, Suricata observa ese tráfico y
+# el bloqueador corta en la víctima las direcciones que se decide bloquear.
+# Se usa junto con el archivo principal, desde la raíz del repositorio:
+#   docker compose -f compose.yaml -f laboratorio/compose.yaml up -d --build
+# Las rutas de este archivo se cuentan desde la raíz del repositorio.
 
 services:
+  # Con el laboratorio, la API lee las alertas que Suricata va escribiendo,
+  # analiza por su cuenta las que llegan y deja sus decisiones donde las
+  # lee el bloqueador.
+  api:
+    environment:
+      RUTA_ALERTAS: /eventos/eve.json
+      VIGILANCIA: "si"
+    volumes:
+      - eventos:/eventos:ro
+      - decisiones:/app/registros
+
   # Servidor web que recibe las peticiones.
   victima:
     image: nginx:1.27-alpine
@@ -20,7 +33,9 @@ services:
         ipv4_address: 172.31.250.10
 
   # Detector de intrusos. Comparte la red de la víctima para ver todo lo
-  # que le llega, y carga solo las reglas del laboratorio.
+  # que le llega, y carga solo las reglas del laboratorio. Escribe sus
+  # eventos en el volumen que lee la API; su usuario toma el mismo número
+  # que el usuario de la API (PUID y PGID), para que esta pueda leerlos.
   suricata:
     image: jasonish/suricata:8.0
     network_mode: "service:victima"
@@ -28,9 +43,27 @@ services:
       - NET_ADMIN
       - NET_RAW
       - SYS_NICE
+    environment:
+      PUID: 10001
+      PGID: 10001
     command: -i eth0 -k none -S /laboratorio/reglas/laboratorio.rules
     volumes:
-      - ./reglas:/laboratorio/reglas:ro
+      - ./laboratorio/reglas:/laboratorio/reglas:ro
+      - eventos:/var/log/suricata
+
+  # Bloqueador. Comparte la red de la víctima y aplica allí, con nftables,
+  # los bloqueos aprobados que lee del registro de decisiones. Arranca
+  # después de la API, que es la dueña de ese registro.
+  bloqueador:
+    build: ./laboratorio/bloqueador
+    image: analista-alertas/bloqueador:0.1
+    network_mode: "service:victima"
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - decisiones:/decisiones:ro
+    depends_on:
+      - api
 
 networks:
   # Red interna: los contenedores se ven entre sí, pero no salen a internet.
@@ -39,3 +72,9 @@ networks:
     ipam:
       config:
         - subnet: 172.31.250.0/24
+
+volumes:
+  # Eventos que escribe Suricata, entre ellos las alertas.
+  eventos:
+  # Registro de decisiones que escribe la API.
+  decisiones:
