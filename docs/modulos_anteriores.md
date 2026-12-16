@@ -142,9 +142,9 @@ La opción 3 gasta 3 peticiones de cada uno de los dos modelos.
   - `diagrama_arquitectura.png` : arquitectura del proyecto final.
   - `revision_alcance.md` : revisión del alcance de la ficha, con la decisión sobre cada hallazgo.
   - `registro_pruebas.md` : registro de las pruebas del servicio, con una fila por caso; lo escribe `registrar_pruebas.py`.
-- `servicio/` : servicio FastAPI del proyecto final (`esquemas.py`, `logica.py`, `errores.py` y `main.py`); se arranca con `uvicorn servicio.main:app --reload`.
+- `servicio/` : servicio FastAPI del proyecto final (`config.py`, `esquemas.py`, `agente.py`, `logica.py`, `errores.py` y `main.py`); se arranca con `uvicorn servicio.main:app --env-file .env`.
 - `datos/` : alertas de prueba capturadas en el laboratorio y procedimiento de cada firma.
-- `laboratorio/` : red aislada con Docker (atacante, víctima y Suricata) que produce las alertas de prueba.
+- `laboratorio/` : segundo archivo de composición, con la red aislada del atacante, la víctima, Suricata y el bloqueador; produce las alertas en vivo y sirvió para capturar las de prueba.
 - `tests/` : pruebas automatizadas del servicio; `test_api.py` ejecuta la tabla de casos con `python -m pytest -q`.
 - `postman/` y `.postman/` : configuración de la extensión Postman de VS Code.
 - `verificar_servicio.py` : ejecuta contra el servicio los criterios de aceptación de la ficha.
@@ -155,7 +155,7 @@ La opción 3 gasta 3 peticiones de cada uno de los dos modelos.
 - `Dockerfile` : receta de la imagen de Docker del servicio; se construye con `docker build -t analista-alertas:0.2 .` y se ejecuta con `docker run -d --name analista -p 8000:8000 analista-alertas:0.2`.
 - `.dockerignore` : lo que Docker no debe copiar a la imagen (`.env`, `.git`, el entorno virtual, cachés, pruebas y documentación).
 - `verificar_dockerfile.py` : comprueba siete reglas del Dockerfile sin construir la imagen.
-- `verificar_imagen.py` : ejecuta la imagen en un contenedor y comprueba que responde, que no corre como administrador, que no lleva claves dentro, que pasa la tabla de casos y que se declara sana; se usa con `python verificar_imagen.py analista-alertas:0.2`.
+- `verificar_imagen.py` : ejecuta la imagen en un contenedor y comprueba que responde, que no corre como administrador, que no lleva claves dentro, que pasa la tabla de casos y que se declara sana; se usa con `python verificar_imagen.py`, que toma la clave del archivo `.env`.
 - `variables_entorno.py` : verifica que el `.env` se cargue, sin mostrar la llave.
 - `requirements.txt` : librerías que el servicio usa al ejecutarse, con la versión fija; son las únicas que instala la imagen de Docker.
 - `requirements-dev.txt` : entorno local completo, con la versión fija: incluye `requirements.txt` y suma las librerías de prueba y las de los módulos anteriores; se instala con `pip install -r requirements-dev.txt`.
