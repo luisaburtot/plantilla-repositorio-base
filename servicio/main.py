@@ -11,7 +11,7 @@ from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Path
 
-from servicio import logica
+from servicio import config, logica
 from servicio.errores import registrar
 from servicio.esquemas import (
     Alerta,
@@ -43,7 +43,16 @@ ERRORES = {
 
 @app.get("/salud", tags=["sistema"], summary="Comprobar el servicio")
 def salud():
-    return {"estado": "ok"}
+    """Dice que el servicio responde, su entorno y si tiene clave."""
+    # Se informa si hay clave configurada, nunca cuál es.
+    modelo = (
+        "configurado" if config.modelo_configurado() else "sin clave"
+    )
+    return {
+        "estado": "ok",
+        "entorno": config.entorno(),
+        "modelo": modelo,
+    }
 
 
 @app.get(
