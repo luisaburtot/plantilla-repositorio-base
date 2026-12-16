@@ -2,8 +2,9 @@
 
 Lee las alertas que el detector de intrusos escribió, entrega cada una al
 agente junto con el procedimiento de su firma y lleva la decisión de bloqueo
-de su dirección de origen. El análisis lo hace el agente de agente.py, con
-Gemini; aquí no hay un análisis de reemplazo.
+de su dirección de origen. El análisis lo hace el agente de agente.py, que
+usa la cadena de cadena.py para consultar a Gemini; aquí no hay un análisis
+de reemplazo.
 
 Hay dos modos de decisión, que se eligen con la variable de entorno
 MODO_DECISION:
@@ -27,12 +28,9 @@ from datetime import datetime, timedelta, timezone
 
 from langgraph.types import Command
 
-from servicio import agente, config
+from servicio import agente, cadena, config
 
 logger = logging.getLogger("servicio")
-
-# Carpeta con un procedimiento por firma.
-CARPETA_PROCEDIMIENTOS = "datos/procedimientos"
 
 # Ruta de triaje según la severidad de la firma (1 es la más alta). Una
 # severidad que no está aquí se trata como la más baja.
@@ -150,37 +148,6 @@ def buscar_alerta(alerta_id):
     return None
 
 
-def cargar_procedimientos():
-    """Lee los procedimientos y los devuelve por número de firma.
-
-    De cada archivo se toman tres líneas, "Firma:", "Acción:" y "Bloqueo
-    automático:", y su texto completo, que es lo que lee el modelo.
-    """
-    procedimientos = {}
-    if not os.path.isdir(CARPETA_PROCEDIMIENTOS):
-        return procedimientos
-    for nombre in sorted(os.listdir(CARPETA_PROCEDIMIENTOS)):
-        if not nombre.endswith(".md"):
-            continue
-        firma = None
-        datos = {"archivo": nombre, "accion": "escalar", "automatico": False}
-        ruta = os.path.join(CARPETA_PROCEDIMIENTOS, nombre)
-        with open(ruta, encoding="utf-8") as archivo:
-            datos["texto"] = archivo.read()
-        for linea in datos["texto"].splitlines():
-            # Lo que sigue a los dos puntos es el valor.
-            valor = linea.partition(":")[2].strip()
-            if linea.startswith("Firma:"):
-                firma = int(valor)
-            elif linea.startswith("Acción:"):
-                datos["accion"] = valor
-            elif linea.startswith("Bloqueo automático:"):
-                datos["automatico"] = valor.lower() == "sí"
-        if firma is not None:
-            procedimientos[firma] = datos
-    return procedimientos
-
-
 def estado_de(alerta_id):
     """Devuelve lo que el agente lleva hecho con una alerta, o None."""
     hilo = HILOS.get(alerta_id)
@@ -202,7 +169,9 @@ def analizar(alerta_id):
         return None
     with CANDADO:
         if alerta_id not in HILOS:
-            procedimiento = cargar_procedimientos().get(alerta["firma"], {})
+            procedimiento = cadena.cargar_procedimientos().get(
+                alerta["firma"], {}
+            )
             EJECUCIONES += 1
             hilo = {
                 "configurable": {"thread_id": f"{alerta_id}-{EJECUCIONES}"}
