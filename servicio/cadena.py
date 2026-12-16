@@ -6,7 +6,9 @@
   empaquetar        convierte la respuesta del modelo en el análisis.
 
 La función ejecutar los llama uno después del otro. Cada componente recibe
-y devuelve datos simples, de modo que se puede probar por separado.
+y devuelve datos simples, de modo que se puede probar por separado. Entre
+un componente y el siguiente, ejecutar comprueba el contrato de lo que pasa
+de mano en mano.
 
 El modelo recibe de la alerta solo campos de formato fijo: números,
 direcciones y el nombre de la firma. El texto que escribe quien ataca, como
@@ -20,6 +22,7 @@ from langchain_core.prompts import PromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from servicio import config
+from servicio.contratos import Fragmento, exigir
 
 # Carpeta con un procedimiento por firma.
 CARPETA_PROCEDIMIENTOS = "datos/procedimientos"
@@ -214,6 +217,8 @@ def ejecutar(alerta, modelo=None):
     """
     modelo = modelo or ModeloGemini()
     fragmentos = recuperar(alerta)
+    exigir(list[Fragmento], fragmentos, "recuperar")
     prompt = construir_prompt(alerta, fragmentos)
     texto = modelo.generar(prompt)
+    exigir(str, texto, "generar")
     return empaquetar(texto, fragmentos)
