@@ -1,0 +1,36 @@
+# Composición de la solución: la API del analista de alertas y la interfaz
+# web que la consulta. Se levanta con: docker compose up -d --build
+
+# Nombre del proyecto. Compose lo usa para nombrar los contenedores y la red.
+name: analista-alertas
+
+services:
+  # La API. Se construye con el Dockerfile de la raíz del repositorio.
+  api:
+    build: .
+    image: analista-alertas/api:0.3
+    # Los valores salen del archivo .env; lo que sigue a ":-" es el valor
+    # por omisión. La clave no se escribe aquí.
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ENTORNO: ${ENTORNO:-desarrollo}
+      MODO_DECISION: ${MODO_DECISION:-supervisado}
+    # Puerto 8000 de este equipo hacia el 8000 del contenedor.
+    ports:
+      - "8000:8000"
+
+  # La interfaz. Se construye solo con lo que hay en la carpeta interfaz/.
+  interfaz:
+    build: ./interfaz
+    image: analista-alertas/interfaz:0.1
+    # Dentro de la red de la composición, la API se alcanza por el nombre
+    # de su servicio y su puerto interno.
+    environment:
+      API_URL: http://api:8000
+    # Puerto 8080 de este equipo hacia el 8000 del contenedor.
+    ports:
+      - "8080:8000"
+    # La interfaz arranca cuando la API ya está sana.
+    depends_on:
+      api:
+        condition: service_healthy
