@@ -142,10 +142,12 @@ La opción 3 gasta 3 peticiones de cada uno de los dos modelos.
   - `diagrama_arquitectura.png` : arquitectura del proyecto final.
   - `revision_alcance.md` : revisión del alcance de la ficha, con la decisión sobre cada hallazgo.
   - `registro_pruebas.md` : registro de las pruebas del servicio, con una fila por caso; lo escribe `registrar_pruebas.py`.
-- `servicio/` : servicio FastAPI del proyecto final (`config.py`, `esquemas.py`, `agente.py`, `logica.py`, `errores.py` y `main.py`); se arranca con `uvicorn servicio.main:app --env-file .env`.
+- `servicio/` : servicio FastAPI del proyecto final (`config.py`, `esquemas.py`, `contratos.py`, `cadena.py`, `agente.py`, `logica.py`, `errores.py` y `main.py`); se arranca con `uvicorn servicio.main:app --env-file .env`.
 - `datos/` : alertas de prueba capturadas en el laboratorio y procedimiento de cada firma.
 - `laboratorio/` : segundo archivo de composición, con la red aislada del atacante, la víctima, Suricata y el bloqueador; produce las alertas en vivo y sirvió para capturar las de prueba.
-- `tests/` : pruebas automatizadas del servicio; `test_api.py` ejecuta la tabla de casos con `python -m pytest -q`.
+- `tests/` : pruebas automatizadas del servicio; `test_api.py` ejecuta la tabla de casos con `python -m pytest -q`, `tests/parciales/` trae las pruebas de cada componente, sin red ni clave, y `tests/modelo/` las de la cadena completa con Gemini.
+- `diagnostico.py` : ejecuta la cadena paso a paso para una alerta y muestra la forma de lo que entrega cada componente.
+- `verificar_defectos.py` y `verificar_parciales.py` : introducen un defecto en una copia para ver si una prueba lo detecta, y comprueban que el plan de `docs/pruebas_parciales.md` y sus pruebas cumplen las reglas.
 - `postman/` y `.postman/` : configuración de la extensión Postman de VS Code.
 - `verificar_servicio.py` : ejecuta contra el servicio los criterios de aceptación de la ficha.
 - `casos.py` : tabla de casos válidos e inválidos del servicio.
