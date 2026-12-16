@@ -94,6 +94,12 @@ busca claves en los archivos, en git y en la imagen: debe terminar con "5 de
 a levantarla con el comando de la sección anterior si quieres seguir
 usándola.
 
+Con la solución levantada, `python ejecutar_escenarios.py --dos-veces` envía
+por la interfaz los 14 escenarios de `escenarios.py`, con diez consultas a
+Gemini, y `python verificar_ejecucion.py` comprueba esa ejecución y su
+bitácora. Deben terminar con "14 de 14 escenarios cumplidos" y "5 de 5
+comprobaciones cumplidas".
+
 ## Laboratorio: alertas en vivo y bloqueo real
 
 El archivo `laboratorio/compose.yaml` suma a la solución un laboratorio en
@@ -223,6 +229,10 @@ con sus reglas y sus seis criterios, está en
   sus pruebas. En `tests/parciales/` están las pruebas de cada componente,
   que no usan red ni clave, y en `tests/modelo/` las de la cadena completa
   con Gemini.
+- `escenarios.py`, `ejecutar_escenarios.py` y `verificar_ejecucion.py`: los
+  escenarios de extremo a extremo, el script que los envía por la interfaz a
+  la solución levantada y el verificador de esa ejecución. La bitácora de
+  los ajustes hechos con ellos está en `docs/bitacora_ajustes.md`.
 - `verificar_dockerfile.py`, `verificar_imagen.py`, `verificar_servicio.py`,
   `verificar_stack.py`, `verificar_laboratorio.py`, `buscar_secretos.py` y
   `verificar_entrega.py`: las comprobaciones ejecutables de cada entrega.
@@ -263,5 +273,6 @@ https://github.com/luisaburtot/plantilla-repositorio-base/tags
 | U3.3-Bloque37 | Imagen de Docker del servicio: Dockerfile, .dockerignore, dependencias de ejecución y de prueba separadas, y verificadores del Dockerfile y de la imagen |
 | U3.3-Bloque38 | Composición de la API y la interfaz con Docker Compose: configuración desde el entorno sin secretos en la imagen, procedimiento en el README y verificación cruzada del despliegue |
 | U3.4-Bloque39 | Cadena del agente separada en componentes, con pruebas parciales de cada uno, guardias de contrato, script de diagnóstico y pruebas de la cadena completa con Gemini |
+| U3.4-Bloque40 | Ejecución de extremo a extremo por la interfaz: escenarios, ajuste del prompt con bitácora de iteraciones medidas con Gemini y verificador de la ejecución |
 
 Para ver una entrega en particular: https://github.com/luisaburtot/plantilla-repositorio-base/tree/U2.6-Bloque30 (se cambia el nombre de la etiqueta al final).
