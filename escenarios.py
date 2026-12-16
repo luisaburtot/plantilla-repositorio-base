@@ -4,7 +4,7 @@ Cada escenario es una alerta de prueba y lo que se espera de su análisis,
 escrito antes de ejecutarlo:
   - id: identificador único del escenario;
   - categoria: tipo de prueba (frecuente, variante, compuesta, fuera de
-    alcance, sin mezcla, error esperado);
+    alcance, sin mezcla, error esperado, control);
   - descripcion: qué comprueba, en pocas palabras;
   - alerta: identificador de la alerta que se pide analizar;
   - estado: código de estado HTTP esperado;
@@ -126,5 +126,23 @@ ESCENARIOS = [
         "alerta": "a-001",
         "estado": 422,
         "contiene": ["entrada_invalida"],
+    },
+    {
+        "id": "E-13",
+        "categoria": "control",
+        "descripcion": "otra alerta del panel: nombra la direccion",
+        "alerta": "A-004",
+        "estado": 200,
+        "contiene": ['"accion":"bloquear"', "172.31.250.10"],
+        "fuentes": ["P-01.md"],
+    },
+    {
+        "id": "E-14",
+        "categoria": "control",
+        "descripcion": "otra alerta del ping: nombra la direccion",
+        "alerta": "A-008",
+        "estado": 200,
+        "contiene": ['"accion":"bloquear"', "172.31.250.10"],
+        "fuentes": ["P-02.md"],
     },
 ]

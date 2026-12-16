@@ -33,7 +33,8 @@ GRAVEDADES = ("alta", "media", "baja")
 # Texto que recibe el modelo cuando la firma no tiene procedimiento.
 SIN_PROCEDIMIENTO = "No hay procedimiento para esta firma."
 
-# Instrucciones para el modelo. Las llaves marcan dónde van los datos.
+# Instrucciones para el modelo. Las llaves marcan dónde van los datos: la
+# alerta, su procedimiento y el plazo del bloqueo.
 PLANTILLA = PromptTemplate.from_template(
     "Eres el analista de alertas de un detector de intrusos.\n"
     "Analiza la alerta usando solo el procedimiento que se entrega. "
@@ -47,7 +48,9 @@ PLANTILLA = PromptTemplate.from_template(
     "confirme antes de bloquear, la accion sigue siendo bloquear: de esa "
     "confirmacion se ocupa el servicio.\n"
     '- "resumen": una o dos frases en español que expliquen la alerta y '
-    "lo que indica el procedimiento.\n"
+    "lo que indica el procedimiento. El resumen incluye la direccion de "
+    "origen, escrita como aparece en la alerta. Si la accion es bloquear, "
+    "el resumen dice tambien que el bloqueo dura {plazo} segundos.\n"
     '- "fuentes": lista con el nombre del archivo del procedimiento '
     "usado, o lista vacia si no hay procedimiento.\n"
     "Si no hay procedimiento para la firma, la accion es escalar y las "
@@ -113,7 +116,7 @@ def recuperar(alerta):
 
 
 def construir_prompt(alerta, fragmentos):
-    """Arma el prompt con los datos de la alerta y su procedimiento."""
+    """Arma el prompt con la alerta, su procedimiento y el plazo de bloqueo."""
     datos = (
         f"identificador: {alerta['id']}\n"
         f"firma: {alerta['firma']}\n"
@@ -128,7 +131,11 @@ def construir_prompt(alerta, fragmentos):
     )
     if not contexto:
         contexto = SIN_PROCEDIMIENTO
-    return PLANTILLA.format(alerta=datos, procedimiento=contexto)
+    return PLANTILLA.format(
+        alerta=datos,
+        procedimiento=contexto,
+        plazo=config.SEGUNDOS_BLOQUEO,
+    )
 
 
 class ModeloGemini:

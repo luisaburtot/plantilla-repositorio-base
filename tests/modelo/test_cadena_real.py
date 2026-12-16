@@ -1,7 +1,7 @@
 """Pruebas de la cadena con el modelo real.
 
 Consultan a Gemini con la clave del archivo .env, así que necesitan
-conexión a internet. Sin clave se saltan y pytest lo informa. Hacen tres
+conexión a internet. Sin clave se saltan y pytest lo informa. Hacen cuatro
 consultas en total.
 """
 import pytest
@@ -47,6 +47,16 @@ def test_la_cadena_completa_cita_el_procedimiento_que_recibio():
     assert analisis["fuentes"] == ["P-01.md"]
     assert analisis["gravedad"] in cadena.GRAVEDADES
     assert analisis["resumen"].strip()
+
+
+def test_el_resumen_de_un_bloqueo_trae_el_origen_y_el_plazo():
+    alerta = logica.buscar_alerta("A-002")
+    analisis = cadena.ejecutar(alerta)
+    assert analisis["accion"] == "bloquear"
+    # El resumen lo redacta Gemini: se comprueban los dos datos que el
+    # prompt le pide, no sus palabras.
+    assert alerta["origen"] in analisis["resumen"]
+    assert f"{config.SEGUNDOS_BLOQUEO} segundos" in analisis["resumen"]
 
 
 def test_una_firma_sin_procedimiento_se_escala_sin_fuentes():

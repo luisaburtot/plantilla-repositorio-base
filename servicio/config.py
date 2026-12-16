@@ -7,8 +7,14 @@ aunque falte una variable.
 GEMINI_API_KEY es un secreto: no tiene valor por omisión y no se escribe en
 el código, en el repositorio ni en la imagen. Las demás variables son datos
 de configuración: no son secretos y tienen un valor por omisión.
+
+SEGUNDOS_BLOQUEO no se lee del entorno: es un valor fijo del servicio.
 """
 import os
+
+# Segundos que dura un bloqueo una vez aplicado. Lo usan el agente, al
+# proponer un bloqueo, y el prompt, para decirle el plazo al modelo.
+SEGUNDOS_BLOQUEO = 60
 
 
 class ConfiguracionIncompleta(Exception):

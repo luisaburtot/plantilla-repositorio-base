@@ -22,9 +22,6 @@ from langgraph.types import interrupt
 
 from servicio import cadena, config
 
-# Segundos que dura un bloqueo una vez aplicado.
-SEGUNDOS_BLOQUEO = 60
-
 # Estado en que queda un bloqueo según lo que decide la persona.
 ESTADOS = {"aprobar": "aprobado", "rechazar": "rechazado"}
 
@@ -97,7 +94,7 @@ def proponer(estado: Estado):
             "modo": estado["modo"],
             "decidido_por": "",
             "fecha": "",
-            "vence_en": SEGUNDOS_BLOQUEO,
+            "vence_en": config.SEGUNDOS_BLOQUEO,
         }
     }
 
