@@ -209,8 +209,9 @@ con sus reglas y sus seis criterios, está en
 ## Qué hay en el repositorio
 
 - `servicio/`: la API, con sus rutas, esquemas, errores, lógica y
-  configuración, y el agente, en `servicio/agente.py`: la consulta a Gemini
-  y el grafo de LangGraph que lleva la decisión.
+  configuración, y el agente: `servicio/cadena.py`, la cadena que consulta a
+  Gemini, y `servicio/agente.py`, el grafo de LangGraph que lleva la
+  decisión.
 - `interfaz/`: la página web y la receta de su imagen.
 - `datos/`: las alertas de prueba, en el formato de Suricata, y un
   procedimiento por firma.
@@ -219,7 +220,9 @@ con sus reglas y sus seis criterios, está en
 - `compose.yaml`, `Dockerfile` e `interfaz/Dockerfile`: cómo se construye y
   se levanta la solución.
 - `casos.py`, `cliente_externo.py` y `tests/`: la tabla de casos de la API y
-  sus pruebas.
+  sus pruebas. En `tests/parciales/` están las pruebas de cada componente,
+  que no usan red ni clave, y en `tests/modelo/` las de la cadena completa
+  con Gemini.
 - `verificar_dockerfile.py`, `verificar_imagen.py`, `verificar_servicio.py`,
   `verificar_stack.py`, `verificar_laboratorio.py`, `buscar_secretos.py` y
   `verificar_entrega.py`: las comprobaciones ejecutables de cada entrega.
@@ -259,5 +262,6 @@ https://github.com/luisaburtot/plantilla-repositorio-base/tags
 | U3.2-Bloque36 | Validación de entradas, errores con formato común y pruebas del servicio con pytest y cliente HTTP externo |
 | U3.3-Bloque37 | Imagen de Docker del servicio: Dockerfile, .dockerignore, dependencias de ejecución y de prueba separadas, y verificadores del Dockerfile y de la imagen |
 | U3.3-Bloque38 | Composición de la API y la interfaz con Docker Compose: configuración desde el entorno sin secretos en la imagen, procedimiento en el README y verificación cruzada del despliegue |
+| U3.4-Bloque39 | Cadena del agente separada en componentes, con pruebas parciales de cada uno, guardias de contrato, script de diagnóstico y pruebas de la cadena completa con Gemini |
 
 Para ver una entrega en particular: https://github.com/luisaburtot/plantilla-repositorio-base/tree/U2.6-Bloque30 (se cambia el nombre de la etiqueta al final).
