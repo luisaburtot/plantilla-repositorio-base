@@ -6,9 +6,12 @@ el contenedor responda en /salud, que no corra como administrador, que no
 tenga claves ni la carpeta .git dentro, que pase la tabla de casos de
 casos.py y que Docker lo declare sano.
 
+El contenedor recibe la clave y el modelo del archivo .env, porque los
+casos que piden un análisis llaman a Gemini.
+
 Ejecutar desde la raíz del repositorio, con Docker en marcha:
-    python verificar_imagen.py                       (analista-alertas:0.2)
-    python verificar_imagen.py analista-alertas:0.1  (otra imagen)
+    python verificar_imagen.py                       (analista-alertas/api:0.4)
+    python verificar_imagen.py analista-alertas:0.2  (otra imagen)
 Termina con código 0 si se cumplen las seis comprobaciones y con 1 si no.
 """
 import subprocess
@@ -16,11 +19,15 @@ import sys
 import time
 
 import httpx2
+from dotenv import load_dotenv
 
 from casos import CASOS, ejecutar_caso
 
+# Carga las variables del archivo .env, entre ellas la clave.
+load_dotenv()
+
 # Imagen a verificar: el primer argumento o, si no se da, la del servicio.
-IMAGEN = sys.argv[1] if len(sys.argv) > 1 else "analista-alertas:0.2"
+IMAGEN = sys.argv[1] if len(sys.argv) > 1 else "analista-alertas/api:0.4"
 # Nombre y puerto del contenedor que crea este script.
 NOMBRE = "verificacion-imagen"
 PUERTO = 8099
@@ -38,7 +45,12 @@ def docker(*args):
 def arrancar():
     """Arranca el contenedor en segundo plano, con el puerto publicado."""
     publicar = f"{PUERTO}:8000"
-    docker("run", "-d", "--name", NOMBRE, "-p", publicar, IMAGEN)
+    # Con "-e NOMBRE", sin valor, Docker toma la variable del entorno de
+    # este script: la clave no queda escrita en el comando.
+    docker(
+        "run", "-d", "--name", NOMBRE, "-p", publicar,
+        "-e", "GEMINI_API_KEY", "-e", "AI_MODEL", IMAGEN,
+    )
 
 
 def esperar(url, segundos=20):
@@ -84,7 +96,7 @@ def sin_claves():
 
 def casos_pasan():
     """IMG-5: todos los casos de la tabla se cumplen contra el contenedor."""
-    with httpx2.Client(base_url=BASE, timeout=10) as cliente:
+    with httpx2.Client(base_url=BASE, timeout=60) as cliente:
         resultados = [ejecutar_caso(cliente, c) for c in CASOS]
     bien = sum(1 for ok, _, _ in resultados if ok)
     return bien == len(CASOS), f"{bien} de {len(CASOS)} casos"

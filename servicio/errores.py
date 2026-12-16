@@ -3,13 +3,15 @@
 Todos los errores salen con la misma forma: un "codigo" estable, que un
 programa puede comparar, un "mensaje" que una persona puede leer y, en los
 errores de validación, la lista de "campos" con el problema de cada uno. La
-función registrar conecta los tres manejadores con la aplicación.
+función registrar conecta los manejadores con la aplicación.
 """
 import logging
 
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from servicio.agente import ModeloNoDisponible, RespuestaInvalida
 
 logger = logging.getLogger("servicio")
 
@@ -52,6 +54,22 @@ async def error_http(request, exc):
     return error(exc.status_code, codigo, str(exc.detail))
 
 
+async def modelo_no_disponible(request, exc):
+    """Responde 503 cuando Gemini no entrega una respuesta.
+
+    Pasa cuando falta la clave, cuando Gemini la rechaza, cuando la cuota
+    se agotó o cuando no hay conexión.
+    """
+    logger.warning("modelo no disponible en %s", request.url.path)
+    return error(503, "modelo_no_disponible", str(exc))
+
+
+async def respuesta_invalida(request, exc):
+    """Responde 502 cuando Gemini contesta sin el formato pedido."""
+    logger.warning("respuesta invalida del modelo en %s", request.url.path)
+    return error(502, "respuesta_del_modelo_invalida", str(exc))
+
+
 async def error_interno(request, exc):
     """Responde 500 con un mensaje genérico y anota el fallo en el registro.
 
@@ -68,7 +86,9 @@ async def error_interno(request, exc):
 
 
 def registrar(app):
-    """Conecta los tres manejadores de error con la aplicación."""
+    """Conecta los manejadores de error con la aplicación."""
     app.add_exception_handler(RequestValidationError, entrada_invalida)
     app.add_exception_handler(StarletteHTTPException, error_http)
+    app.add_exception_handler(ModeloNoDisponible, modelo_no_disponible)
+    app.add_exception_handler(RespuestaInvalida, respuesta_invalida)
     app.add_exception_handler(Exception, error_interno)

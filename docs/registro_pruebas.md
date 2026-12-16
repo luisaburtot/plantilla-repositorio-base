@@ -1,5 +1,5 @@
 # Registro de pruebas de la API
-Fecha: 2026-12-14
+Fecha: 2026-12-16
 Servicio probado: http://127.0.0.1:8000 (cliente: httpx2)
 Resultado: 18 de 18 casos cumplidos
 

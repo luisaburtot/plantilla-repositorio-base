@@ -27,7 +27,8 @@ def main(base_url):
             return False
     # Una línea por caso: veredicto, petición, estado esperado y obtenido.
     cumplidos = 0
-    with httpx2.Client(base_url=base_url, timeout=10) as cliente:
+    # Los casos que piden un análisis esperan la respuesta de Gemini.
+    with httpx2.Client(base_url=base_url, timeout=60) as cliente:
         for caso in CASOS:
             ok, estado, _ = ejecutar_caso(cliente, caso)
             veredicto = "PASA " if ok else "FALLA"

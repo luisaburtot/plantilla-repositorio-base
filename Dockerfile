@@ -19,8 +19,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY datos/ datos/
 COPY servicio/ servicio/
 
-# Usuario sin privilegios para ejecutar el servicio.
-RUN useradd --create-home --uid 10001 app
+# Usuario sin privilegios para ejecutar el servicio, y la carpeta donde
+# escribe el registro de decisiones.
+RUN useradd --create-home --uid 10001 app \
+    && mkdir registros \
+    && chown app registros
 USER app
 
 # Puerto en el que escucha el servicio.

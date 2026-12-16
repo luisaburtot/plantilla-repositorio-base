@@ -3,10 +3,15 @@
 Cada endpoint recibe los datos ya validados, llama a una función de
 logica.py y devuelve el resultado con la forma de su modelo. Aquí no hay
 lógica de negocio: lo único que se decide es el código de estado, un 404
-cuando la lógica no encuentra lo que se pide.
+cuando la lógica no encuentra lo que se pide. Los errores del modelo los
+convierte errores.py en un 503 o un 502.
 
-Arrancar desde la raíz del repositorio: uvicorn servicio.main:app --reload
+Arrancar desde la raíz del repositorio, con la clave del archivo .env:
+    uvicorn servicio.main:app --env-file .env
 """
+import logging
+import threading
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Path
@@ -21,13 +26,31 @@ from servicio.esquemas import (
     ErrorRespuesta,
 )
 
+
+@asynccontextmanager
+async def ciclo_de_vida(app):
+    """Prepara el servicio al arrancar.
+
+    Hace que sus avisos se muestren junto a los de uvicorn y pone en marcha
+    el vigilante si la configuración lo pide.
+    """
+    logging.getLogger("servicio").setLevel(logging.INFO)
+    logging.getLogger("servicio").addHandler(logging.StreamHandler())
+    if config.vigilancia():
+        # Hilo aparte, que termina junto con el servicio.
+        threading.Thread(target=logica.vigilar, daemon=True).start()
+    yield
+
+
 app = FastAPI(
     title="Analista de alertas",
-    version="0.2.0",
+    version="0.4.0",
     description=(
-        "Lista las alertas del detector de intrusos, las analiza con el "
-        "procedimiento de su firma y registra la decision de bloqueo."
+        "Lista las alertas del detector de intrusos, las analiza con un "
+        "agente que usa Gemini y el procedimiento de su firma, y registra "
+        "la decision de bloqueo."
     ),
+    lifespan=ciclo_de_vida,
 )
 registrar(app)
 
@@ -40,10 +63,22 @@ ERRORES = {
     422: {"model": ErrorRespuesta, "description": "Entrada invalida."},
 }
 
+# Errores que suma el endpoint que consulta al modelo.
+ERRORES_DEL_MODELO = {
+    502: {
+        "model": ErrorRespuesta,
+        "description": "El modelo respondio sin el formato pedido.",
+    },
+    503: {
+        "model": ErrorRespuesta,
+        "description": "El modelo no esta disponible.",
+    },
+}
+
 
 @app.get("/salud", tags=["sistema"], summary="Comprobar el servicio")
 def salud():
-    """Dice que el servicio responde, su entorno y si tiene clave."""
+    """Dice que el servicio responde, su entorno, su modo y si tiene clave."""
     # Se informa si hay clave configurada, nunca cuál es.
     modelo = (
         "configurado" if config.modelo_configurado() else "sin clave"
@@ -52,6 +87,7 @@ def salud():
         "estado": "ok",
         "entorno": config.entorno(),
         "modelo": modelo,
+        "modo": logica.modo_actual(),
     }
 
 
@@ -62,8 +98,8 @@ def salud():
     summary="Listar las alertas",
 )
 def listar_alertas():
-    """Devuelve las alertas del detector, cada una con su ruta de triaje."""
-    return logica.listar_alertas()
+    """Devuelve las alertas del detector, con su análisis y su bloqueo."""
+    return logica.alertas_con_estado()
 
 
 @app.post(
@@ -71,7 +107,7 @@ def listar_alertas():
     response_model=Analisis,
     tags=["analisis"],
     summary="Analizar una alerta",
-    responses=ERRORES,
+    responses={**ERRORES, **ERRORES_DEL_MODELO},
 )
 def analizar_alerta(
     alerta_id: Annotated[

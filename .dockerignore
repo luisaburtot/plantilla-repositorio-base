@@ -18,3 +18,4 @@ logs
 trazas_agente.jsonl
 checkpoints.db
 prompt_activo.json
+registros

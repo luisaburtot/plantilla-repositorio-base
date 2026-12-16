@@ -3,3 +3,9 @@
 fastapi==0.143.0
 uvicorn==0.46.0
 pydantic==2.13.3
+# El agente: el SDK de Google para Gemini, su conector de LangChain y el
+# grafo de LangGraph que lleva la decisión.
+google-genai==3.7.0
+langchain-core==1.9.4
+langchain-google-genai==4.5.4
+langgraph==1.2.25

@@ -2,19 +2,38 @@
 
 Usa el cliente de pruebas de FastAPI, que llama a la aplicación
 directamente, sin servidor. Ejecuta una comprobación por línea: las dos
-primeras revisan la documentación y las demás son los criterios CA-01 y
-CA-03 a CA-11 de la ficha. Cada comprobación devuelve si se cumplió y un
-texto con la evidencia.
+primeras revisan la documentación y las demás son los criterios CA-01,
+CA-03 a CA-11 y CA-19 de la ficha. Cada comprobación devuelve si se cumplió
+y un texto con la evidencia.
+
+Los análisis los hace el agente con Gemini: hace falta la clave en el
+archivo .env y conexión a internet. Cada alerta se consulta al modelo una
+sola vez, así que una ejecución completa hace tres consultas.
 
 Ejecutar desde la raíz del repositorio: python verificar_servicio.py
 Termina con código 0 si todo se cumple y con 1 si algo falla.
 """
+import logging
 import os
+import tempfile
 
+from dotenv import load_dotenv
 from fastapi.testclient import TestClient
 
 from servicio import logica
 from servicio.main import app
+
+# Carga las variables del archivo .env, entre ellas la clave.
+load_dotenv()
+
+# Las decisiones de esta verificación se escriben en un archivo temporal.
+os.environ["RUTA_DECISIONES"] = os.path.join(
+    tempfile.mkdtemp(), "decisiones.jsonl"
+)
+
+# Los avisos del servicio no se muestran: la evidencia la da cada
+# comprobación.
+logging.getLogger("servicio").setLevel(logging.ERROR)
 
 cliente = TestClient(app)
 
@@ -49,7 +68,7 @@ def campos_documentados():
 def preparar(modo):
     """Deja el servicio en el modo indicado y sin bloqueos anteriores."""
     os.environ["MODO_DECISION"] = modo
-    logica.BLOQUEOS.clear()
+    logica.reiniciar()
 
 
 def alerta_de(firma):
@@ -62,7 +81,11 @@ def alerta_de(firma):
 
 def analizar(alerta):
     """Pide el análisis de una alerta y devuelve la respuesta."""
-    return cliente.post(f"/alertas/{alerta['id']}/analisis").json()
+    r = cliente.post(f"/alertas/{alerta['id']}/analisis")
+    if r.status_code != 200:
+        # Sin análisis no hay nada que comprobar: se muestra el motivo.
+        raise RuntimeError(f"estado {r.status_code}: {r.json()['mensaje']}")
+    return r.json()
 
 
 def ver_bloqueo(alerta):
@@ -88,12 +111,9 @@ def ca_01():
 
 
 def ca_03():
-    alerta = alerta_de(1000001)
-    r = cliente.post(f"/alertas/{alerta['id']}/analisis")
-    ok = r.status_code == 200 and {"gravedad", "accion", "fuentes"} <= set(
-        r.json()
-    )
-    return ok, f"estado {r.status_code}, campos {sorted(r.json())}"
+    datos = analizar(alerta_de(1000001))
+    ok = {"gravedad", "accion", "fuentes"} <= set(datos)
+    return ok, f"campos {sorted(datos)}"
 
 
 def ca_04():
@@ -177,6 +197,27 @@ def ca_11():
     return ok, f"de {bloqueo['direccion']}, vence_en: {bloqueo['vence_en']}"
 
 
+def ca_19():
+    preparar("supervisado")
+    # La segunda alerta de la firma: el modelo todavía no la analizó.
+    alerta = [
+        a for a in cliente.get("/alertas").json() if a["firma"] == 1000001
+    ][1]
+    # La clave se retira del entorno de este proceso solo durante la
+    # petición.
+    clave = os.environ.pop("GEMINI_API_KEY", None)
+    try:
+        r = cliente.post(f"/alertas/{alerta['id']}/analisis")
+    finally:
+        if clave is not None:
+            os.environ["GEMINI_API_KEY"] = clave
+    ok = (
+        r.status_code == 503
+        and r.json()["codigo"] == "modelo_no_disponible"
+    )
+    return ok, f"estado {r.status_code}, codigo: {r.json()['codigo']}"
+
+
 COMPROBACIONES = [
     ("DOC-1", "documentacion en /docs", docs_navegables),
     ("DOC-2", "campos documentados", campos_documentados),
@@ -190,6 +231,7 @@ COMPROBACIONES = [
     ("CA-09", "automatico: aprueba el agente", ca_09),
     ("CA-10", "automatico: sin permiso queda pendiente", ca_10),
     ("CA-11", "bloqueo con direccion y vence_en", ca_11),
+    ("CA-19", "sin clave no hay analisis de reemplazo", ca_19),
 ]
 
 

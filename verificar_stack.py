@@ -6,6 +6,9 @@ alcance a la API, que la tabla de casos pase contra la API publicada y que
 apagar no deje contenedores. Al terminar apaga la composición, pase lo que
 pase.
 
+Los análisis los hace el agente con Gemini: la API necesita la clave del
+archivo .env y conexión a internet.
+
 Uso: python verificar_stack.py
 Se ejecuta desde la raíz del repositorio, con los puertos 8000 y 8080 libres.
 """
@@ -23,6 +26,9 @@ INTERFAZ = "http://127.0.0.1:8080"
 
 # Alerta de prueba que se pide analizar por la interfaz.
 ALERTA = "A-001"
+
+# Segundos que se espera una respuesta que incluye una consulta al modelo.
+ESPERA_MODELO = 60
 
 
 def compose(*args):
@@ -76,7 +82,9 @@ def api_responde():
 def interfaz_llega_a_api():
     """STK-5: un análisis pedido a la interfaz vuelve con sus fuentes."""
     r = httpx2.get(
-        INTERFAZ + "/analizar", params={"alerta_id": ALERTA}, timeout=5
+        INTERFAZ + "/analizar",
+        params={"alerta_id": ALERTA},
+        timeout=ESPERA_MODELO,
     )
     ok = r.status_code == 200 and "fuentes" in r.json()
     return ok, f"estado {r.status_code}: {r.text[:60]}"
@@ -84,7 +92,7 @@ def interfaz_llega_a_api():
 
 def casos_pasan():
     """STK-6: la tabla de casos pasa contra la API levantada."""
-    with httpx2.Client(base_url=API, timeout=10) as cliente:
+    with httpx2.Client(base_url=API, timeout=ESPERA_MODELO) as cliente:
         resultados = [ejecutar_caso(cliente, c) for c in CASOS]
     bien = sum(1 for ok, _, _ in resultados if ok)
     return bien == len(CASOS), f"{bien} de {len(CASOS)} casos en la API"

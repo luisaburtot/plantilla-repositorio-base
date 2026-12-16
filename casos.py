@@ -13,6 +13,10 @@ firma 1000009, que no tiene procedimiento.
 Se ejecutan en el orden de la lista: V-05 y V-06 necesitan el bloqueo que
 deja propuesto V-04.
 
+Los casos V-01, V-02 y V-04 piden un análisis, que el servicio encarga a
+Gemini: necesitan la clave configurada y conexión a internet. La lista
+NECESITAN_MODELO nombra esos casos y los dos que dependen de ellos.
+
 La función ejecutar_caso, al final, envía un caso con cualquier cliente que
 tenga el método request y lo da por cumplido si el estado coincide y el
 fragmento aparece en la respuesta. Un caso con "contenido" manda ese texto
@@ -21,6 +25,9 @@ tal cual, para poder enviar un cuerpo que no es JSON válido.
 
 # Texto de 600 caracteres, para el caso de una decisión demasiado larga.
 LARGA = "a" * 600
+
+# Casos que no se cumplen si Gemini no responde.
+NECESITAN_MODELO = ("V-01", "V-02", "V-04", "V-05", "V-06")
 
 CASOS = [
     {"id": "V-01", "descripcion": "CA-04: analisis que cita su procedimiento",

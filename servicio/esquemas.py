@@ -8,19 +8,6 @@ forma común de los errores.
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class Alerta(BaseModel):
-    id: str = Field(description="Identificador de la alerta en el servicio.")
-    firma: int = Field(description="Numero de la firma que la produjo.")
-    severidad: int = Field(
-        description="Severidad que indica la firma; 1 es la mas alta."
-    )
-    origen: str = Field(description="Direccion de origen del trafico.")
-    destino: str = Field(description="Direccion de destino del trafico.")
-    ruta: str = Field(
-        description="Ruta de triaje asignada: urgente, normal o baja."
-    )
-
-
 class Analisis(BaseModel):
     gravedad: str = Field(description="Gravedad: alta, media o baja.")
     accion: str = Field(
@@ -60,6 +47,27 @@ class Bloqueo(BaseModel):
     )
     vence_en: int = Field(
         description="Segundos que dura el bloqueo una vez aplicado."
+    )
+
+
+class Alerta(BaseModel):
+    id: str = Field(description="Identificador de la alerta en el servicio.")
+    firma: int = Field(description="Numero de la firma que la produjo.")
+    nombre: str = Field(description="Nombre de la firma que la produjo.")
+    fecha: str = Field(description="Fecha y hora en que se detecto.")
+    severidad: int = Field(
+        description="Severidad que indica la firma; 1 es la mas alta."
+    )
+    origen: str = Field(description="Direccion de origen del trafico.")
+    destino: str = Field(description="Direccion de destino del trafico.")
+    ruta: str = Field(
+        description="Ruta de triaje asignada: urgente, normal o baja."
+    )
+    analisis: Analisis | None = Field(
+        description="Analisis del agente; nulo si aun no se analiza."
+    )
+    bloqueo: Bloqueo | None = Field(
+        description="Bloqueo de su direccion de origen; nulo si no tiene."
     )
 
 

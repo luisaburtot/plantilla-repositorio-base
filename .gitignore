@@ -25,3 +25,6 @@ trazas_agente.jsonl
 checkpoints.db
 logs/
 prompt_activo.json
+
+# Registro de decisiones que escribe el servicio al ejecutarse fuera de Docker
+registros/
