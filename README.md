@@ -71,8 +71,10 @@ explica la sección "Laboratorio: alertas en vivo y bloqueo real".
    `datos/procedimientos/P-01.md`. En la columna Bloqueo queda "pendiente",
    con los botones Aprobar y Rechazar.
 3. Desde la terminal, `curl -s http://127.0.0.1:8000/salud` debe devolver
-   `{"estado":"ok","entorno":"desarrollo","modelo":"configurado","modo":"supervisado"}`.
-   Sin clave en `.env`, dice "sin clave" en lugar de "configurado".
+   `{"estado":"ok","entorno":"desarrollo","modelo":"configurado","modelo_activo":"gemini-3.1-flash-lite","modo":"supervisado"}`.
+   El campo "modelo_activo" dice qué modelo de Gemini atiende los análisis.
+   Sin clave en `.env`, dice "sin clave" en lugar de "configurado" y
+   "ninguno" en lugar del nombre del modelo.
 4. Opcional: los verificadores. Necesitan Python y las librerías de
    desarrollo, que incluyen las de los módulos anteriores y tardan unos
    minutos en instalarse. Desde la raíz del repositorio:
@@ -99,6 +101,13 @@ por la interfaz los 14 escenarios de `escenarios.py`, con diez consultas a
 Gemini, y `python verificar_ejecucion.py` comprueba esa ejecución y su
 bitácora. Deben terminar con "14 de 14 escenarios cumplidos" y "5 de 5
 comprobaciones cumplidas".
+
+El registro de la última ejecución completa está en
+`docs/registro_ejecucion.md`. Lo genera `python registrar_ejecucion.py` con
+la solución levantada y el código confirmado en git, y
+`python verificar_registro.py` lo comprueba: debe terminar con "6 de 6
+comprobaciones cumplidas". Si el código cambia después, la comprobación
+REG-3 falla hasta que el registro se genera de nuevo.
 
 ## Laboratorio: alertas en vivo y bloqueo real
 
@@ -233,6 +242,10 @@ con sus reglas y sus seis criterios, está en
   escenarios de extremo a extremo, el script que los envía por la interfaz a
   la solución levantada y el verificador de esa ejecución. La bitácora de
   los ajustes hechos con ellos está en `docs/bitacora_ajustes.md`.
+- `registrar_ejecucion.py` y `verificar_registro.py`: el generador del
+  registro de una ejecución completa, `docs/registro_ejecucion.md`, y su
+  verificador. `docs/respaldos.md` deja escrito que ninguna pieza usa un
+  componente de respaldo y qué pasa cuando el modelo no está disponible.
 - `verificar_dockerfile.py`, `verificar_imagen.py`, `verificar_servicio.py`,
   `verificar_stack.py`, `verificar_laboratorio.py`, `buscar_secretos.py` y
   `verificar_entrega.py`: las comprobaciones ejecutables de cada entrega.

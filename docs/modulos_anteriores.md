@@ -143,6 +143,8 @@ La opción 3 gasta 3 peticiones de cada uno de los dos modelos.
   - `revision_alcance.md` : revisión del alcance de la ficha, con la decisión sobre cada hallazgo.
   - `registro_pruebas.md` : registro de las pruebas del servicio, con una fila por caso; lo escribe `registrar_pruebas.py`.
   - `bitacora_ajustes.md` : línea de base de los escenarios de extremo a extremo y una fila por cada iteración de ajuste, con su cifra antes y después.
+  - `registro_ejecucion.md` : registro de la ejecución completa; la zona entre marcas la escribe `registrar_ejecucion.py` y las tres secciones de abajo se escriben a mano.
+  - `respaldos.md` : inventario de las piezas de la solución; deja escrito que ninguna usa un componente de respaldo y qué pasa cuando el modelo no está disponible.
 - `servicio/` : servicio FastAPI del proyecto final (`config.py`, `esquemas.py`, `contratos.py`, `cadena.py`, `agente.py`, `logica.py`, `errores.py` y `main.py`); se arranca con `uvicorn servicio.main:app --env-file .env`.
 - `datos/` : alertas de prueba capturadas en el laboratorio y procedimiento de cada firma.
 - `laboratorio/` : segundo archivo de composición, con la red aislada del atacante, la víctima, Suricata y el bloqueador; produce las alertas en vivo y sirvió para capturar las de prueba.
@@ -151,6 +153,8 @@ La opción 3 gasta 3 peticiones de cada uno de los dos modelos.
 - `verificar_defectos.py` y `verificar_parciales.py` : introducen un defecto en una copia para ver si una prueba lo detecta, y comprueban que el plan de `docs/pruebas_parciales.md` y sus pruebas cumplen las reglas.
 - `escenarios.py` y `ejecutar_escenarios.py` : escenarios de extremo a extremo, cada uno una alerta con lo que se espera de su análisis, y el script que los envía por la interfaz a la solución levantada con Docker Compose.
 - `verificar_ejecucion.py` : comprueba la forma de los escenarios y de la bitácora, que la solución responde, que los escenarios se cumplen y que dos corridas dan lo mismo que anota la bitácora.
+- `registrar_ejecucion.py` : ejecuta los escenarios y las pruebas contra la solución levantada y escribe la zona automática de `docs/registro_ejecucion.md`, sin tocar lo escrito a mano.
+- `verificar_registro.py` : comprueba seis condiciones del registro: estructura, secciones escritas, commit vigente, cifras coherentes, respaldos declarados y ausencia de secretos.
 - `postman/` y `.postman/` : configuración de la extensión Postman de VS Code.
 - `verificar_servicio.py` : ejecuta contra el servicio los criterios de aceptación de la ficha.
 - `casos.py` : tabla de casos válidos e inválidos del servicio.
