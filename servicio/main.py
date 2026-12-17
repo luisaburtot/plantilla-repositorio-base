@@ -78,15 +78,24 @@ ERRORES_DEL_MODELO = {
 
 @app.get("/salud", tags=["sistema"], summary="Comprobar el servicio")
 def salud():
-    """Dice que el servicio responde, su entorno, su modo y si tiene clave."""
+    """Dice que el servicio responde, su modo y qué modelo atiende.
+
+    No consulta a Gemini. Sin clave sigue respondiendo 200, porque la lista
+    de alertas y las decisiones no dependen del modelo.
+    """
     # Se informa si hay clave configurada, nunca cuál es.
-    modelo = (
-        "configurado" if config.modelo_configurado() else "sin clave"
-    )
+    if config.modelo_configurado():
+        modelo = "configurado"
+        # El modelo que atiende los análisis es el de la configuración.
+        activo = config.nombre_modelo()
+    else:
+        modelo = "sin clave"
+        activo = "ninguno"
     return {
         "estado": "ok",
         "entorno": config.entorno(),
         "modelo": modelo,
+        "modelo_activo": activo,
         "modo": logica.modo_actual(),
     }
 

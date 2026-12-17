@@ -32,7 +32,8 @@ INICIO = "<!-- AUTO:INICIO -->"
 FIN = "<!-- AUTO:FIN -->"
 
 # Piezas que participan en una ejecución, con su modo ("real", "simulado"
-# o "respaldo") y un detalle. Se declaran a mano.
+# o "respaldo") y un detalle. Se declaran a mano. El modelo no va aquí: se
+# le pregunta a la API.
 COMPONENTES = [
     (
         "Interfaz web",
@@ -55,11 +56,6 @@ COMPONENTES = [
         "Detector en vivo y bloqueador",
         "no participa",
         "solo se levantan con laboratorio/compose.yaml",
-    ),
-    (
-        "Modelo",
-        "real",
-        "Gemini, consultado por la API en cada análisis",
     ),
 ]
 
@@ -136,6 +132,30 @@ def iteraciones():
     return len(filas), conservadas
 
 
+def modelo_activo():
+    """Pregunta a la API que modelo atiende: no lo declara el script."""
+    try:
+        datos = httpx2.get(
+            ee.DESTINOS["api"] + "/salud", timeout=5
+        ).json()
+    except (httpx2.HTTPError, ValueError):
+        return "desconocido"
+    return datos.get("modelo_activo", "desconocido")
+
+
+def fila_del_modelo(activo):
+    """Arma la fila del modelo con lo que respondió la API."""
+    if activo == "desconocido":
+        return ("Modelo", "desconocido", "no se pudo consultar a la API")
+    if activo == "ninguno":
+        return ("Modelo", "ninguno", "sin clave: la API no puede analizar")
+    return (
+        "Modelo",
+        "real",
+        f"Gemini ({activo}), consultado por la API en cada análisis",
+    )
+
+
 def zona_automatica():
     """Arma el texto de la zona automática con los hechos de la corrida."""
     # Los escenarios se ejecutan ahora, por la interfaz.
@@ -159,7 +179,9 @@ def zona_automatica():
         "| Componente | Modo | Detalle |",
         "|---|---|---|",
     ]
-    lineas += [f"| {c} | {m} | {d} |" for c, m, d in COMPONENTES]
+    # La fila del modelo va al final, con lo que respondió la API.
+    filas = COMPONENTES + [fila_del_modelo(modelo_activo())]
+    lineas += [f"| {c} | {m} | {d} |" for c, m, d in filas]
     lineas += [
         "",
         "## Resultados",
