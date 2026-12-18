@@ -219,6 +219,17 @@ proyecto con un README de seis líneas. `python contar_friccion.py --readme
 README.md` cuenta esas fricciones por sección y comprueba que este documento
 tenga cada sección que el diario pide.
 
+Este documento también se comprueba. `python verificar_readme.py` lo cruza
+con el proyecto: sus secciones, las variables de `.env.example`, los
+comandos, los archivos que cita, los puertos y la versión de Python, y
+ejecuta las pruebas. Debe terminar con "8 de 8 comprobaciones cumplidas".
+`python probar_en_frio.py` clona el repositorio en una carpeta temporal y
+sigue allí los pasos de este documento: instala, ejecuta las pruebas,
+arranca sin Docker y pide un análisis, con la clave del archivo `.env` de
+esta carpeta. Debe terminar con "5 de 5 pasos cumplidos". Solo ve lo que
+está guardado en un commit, necesita el puerto 8000 libre y tarda unos
+minutos, porque instala las librerías de nuevo.
+
 ## Laboratorio: alertas en vivo y bloqueo real
 
 El archivo `laboratorio/compose.yaml` suma a la solución un laboratorio en
@@ -436,6 +447,8 @@ con sus reglas y sus seis criterios, está en
 - `docs/diario_de_friccion.md` y `contar_friccion.py`: el diario de quien
   siguió el proyecto con un README de seis líneas y el script que cuenta
   sus fricciones por sección.
+- `verificar_readme.py` y `probar_en_frio.py`: el verificador de este
+  documento y la prueba que sigue sus pasos sobre un clon limpio.
 - `verificar_dockerfile.py`, `verificar_imagen.py`, `verificar_servicio.py`,
   `verificar_stack.py`, `verificar_laboratorio.py`, `buscar_secretos.py` y
   `verificar_entrega.py`: las comprobaciones ejecutables de cada entrega.

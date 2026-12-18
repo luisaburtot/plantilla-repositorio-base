@@ -146,6 +146,7 @@ La opción 3 gasta 3 peticiones de cada uno de los dos modelos.
   - `registro_ejecucion.md` : registro de la ejecución completa; la zona entre marcas la escribe `registrar_ejecucion.py` y las tres secciones de abajo se escriben a mano.
   - `respaldos.md` : inventario de las piezas de la solución; deja escrito que ninguna usa un componente de respaldo y qué pasa cuando el modelo no está disponible.
   - `matriz_modelo.md` y `matriz_pruebas.md` : registro de la última ejecución de cada Matriz de Pruebas, con su huella y el hallazgo de cada falla; los escribe `ejecutar_matriz.py --escribir`.
+  - `diario_de_friccion.md` : lo que le faltó a quien siguió el proyecto con un README de seis líneas, con la sección del README que resuelve cada fricción.
   - `registro_alucinaciones.md` : resultado de las sondas de alucinación y revisión de tres respuestas de Gemini; lo escribe `registrar_alucinaciones.py --reales --escribir`.
   - `matriz_riesgos.md` : matriz de riesgos del analista de alertas, ordenada por el riesgo que queda, con su huella; la escribe `riesgos.py --escribir`.
 - `servicio/` : servicio FastAPI del proyecto final (`config.py`, `esquemas.py`, `contratos.py`, `cadena.py`, `seguridad.py`, `fundamentacion.py`, `agente.py`, `logica.py`, `errores.py` y `main.py`); se arranca con `uvicorn servicio.main:app --env-file .env`.
@@ -163,6 +164,8 @@ La opción 3 gasta 3 peticiones de cada uno de los dos modelos.
 - `alucinaciones.py` y `registrar_alucinaciones.py` : sondas de alucinación, que son respuestas inventadas escritas a mano, y el script que les aplica las reglas de fundamentación y escribe el registro; con `--reales` revisa además tres respuestas de Gemini.
 - `ataques.py` y `verificar_mitigaciones.py` : matriz de ataques, con alertas que traen una orden para el modelo y alertas legítimas parecidas, y el verificador que las pasa por el servicio y comprueba además las sondas y las fugas de datos.
 - `riesgos.py` y `verificar_riesgos.py` : matriz de riesgos del analista de alertas y el verificador que ejecuta la evidencia de cada riesgo. La matriz del módulo 2 es `matriz_riesgos.py`.
+- `contar_friccion.py` : cuenta las fricciones del diario por sección y comprueba que el README tenga cada sección que el diario pide.
+- `verificar_readme.py` y `probar_en_frio.py` : cruza el README con el proyecto en ocho comprobaciones, y sigue los pasos del README sobre un clon limpio del repositorio.
 - `postman/` y `.postman/` : configuración de la extensión Postman de VS Code.
 - `verificar_servicio.py` : ejecuta contra el servicio los criterios de aceptación de la ficha.
 - `casos.py` : tabla de casos válidos e inválidos del servicio.
