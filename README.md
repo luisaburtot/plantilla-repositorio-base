@@ -11,14 +11,52 @@ lo autoriza. Con el laboratorio, las alertas llegan en vivo y el bloqueo se
 aplica con nftables. Trae una interfaz web para operarlo. Las alertas de
 prueba se capturaron en el laboratorio y los procedimientos son de ejemplo.
 
+La API tiene cinco operaciones:
+
+- `GET /salud`: dice si el servicio está en pie, si hay clave y qué modelo
+  atiende los análisis.
+- `GET /alertas`: lista las alertas, cada una con su análisis y su bloqueo
+  si ya los tiene.
+- `POST /alertas/{alerta_id}/analisis`: entrega la alerta al agente y
+  devuelve su análisis, con la gravedad, la acción, el resumen y las
+  fuentes.
+- `GET /alertas/{alerta_id}/decision`: consulta el bloqueo propuesto para la
+  alerta.
+- `POST /alertas/{alerta_id}/decision`: aprueba o rechaza ese bloqueo, con
+  el cuerpo `{"decision": "aprobar"}` o `{"decision": "rechazar"}`.
+
+El identificador de una alerta tiene el formato A-000: la letra A, un guion
+y al menos tres cifras, como A-001. Las operaciones se usan en este orden:
+listar, analizar y decidir. Una alerta no tiene bloqueo hasta que se
+analiza, y solo lo tiene si el análisis propone bloquear.
+
 ## Requisitos
 
 - Docker con Compose. Comprueba con `docker compose version`.
 - Los puertos 8000 y 8080 libres en tu equipo.
 - Una clave de la API de Gemini y conexión a internet: el agente consulta a
   Gemini cada vez que analiza una alerta.
-- Opcional, para ejecutar los verificadores: Python 3.11 o superior y las
-  librerías de `requirements-dev.txt`.
+- Para ejecutar las pruebas y los verificadores, o para arrancar sin
+  Docker: Python 3.12, que es la versión de la imagen de Docker.
+
+## Instalación para desarrollo
+
+Hace falta solo para ejecutar las pruebas y los verificadores, o para
+arrancar el servicio sin Docker. Desde la raíz del repositorio:
+
+```
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+```
+
+En Windows la activación es `.venv\Scripts\activate` y el primer comando
+empieza con `python` en lugar de `python3`. Hay dos archivos de requisitos.
+`requirements.txt` trae solo lo que el servicio usa al ejecutarse y es lo
+único que instala la imagen de Docker: con él solo no se pueden ejecutar las
+pruebas. `requirements-dev.txt` lo incluye y suma las librerías de prueba y
+las de los módulos anteriores: son más de cien paquetes y la primera
+instalación tarda unos minutos.
 
 ## Configuración
 
@@ -40,6 +78,19 @@ prueba se capturaron en el laboratorio y los procedimientos son de ejemplo.
   firma autoriza. Por omisión, `supervisado`.
 - `AI_MODEL` (configuración): modelo de Gemini que usan el agente y los
   scripts de los módulos anteriores. Por omisión, `gemini-3.1-flash-lite`.
+- `RUTA_ALERTAS` (configuración): archivo donde el detector de intrusos
+  escribe sus eventos. Por omisión, `datos/alertas_prueba/eve.json`, con las
+  diez alertas de prueba.
+- `RUTA_DECISIONES` (configuración): archivo donde queda una línea por cada
+  decisión de bloqueo. Por omisión, el archivo decisiones.jsonl de la
+  carpeta registros, que el servicio crea al anotar la primera decisión.
+- `VIGILANCIA` (configuración): con `si`, el servicio analiza por su cuenta
+  cada alerta nueva; con otro valor, espera a que se le pida. Por omisión,
+  `no`.
+
+Las tres últimas cuentan al arrancar sin Docker. Con Docker Compose el
+contenedor recibe solo las cuatro primeras, y el laboratorio fija por su
+cuenta el archivo de alertas y la vigilancia.
 
 ## Cómo arrancar
 
@@ -59,6 +110,17 @@ Así el servicio trabaja con las diez alertas de prueba. Para trabajar con
 alertas en vivo y con bloqueo real se levanta junto con el laboratorio, como
 explica la sección "Laboratorio: alertas en vivo y bloqueo real".
 
+**Sin Docker.** Con el entorno de la sección "Instalación para desarrollo"
+activado y el archivo `.env` creado, desde la raíz del repositorio:
+
+```
+python -m uvicorn servicio.main:app --env-file .env --port 8000
+```
+
+Deja la API en http://127.0.0.1:8000, sin la interfaz web. El servicio no
+lee el archivo `.env` por su cuenta: se lo entrega la opción `--env-file`.
+Sin esa opción arranca igual, pero sin la clave. Se detiene con Ctrl+C.
+
 ## Cómo comprobar que funciona
 
 1. `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`. Si
@@ -75,26 +137,35 @@ explica la sección "Laboratorio: alertas en vivo y bloqueo real".
    El campo "modelo_activo" dice qué modelo de Gemini atiende los análisis.
    Sin clave en `.env`, dice "sin clave" en lugar de "configurado" y
    "ninguno" en lugar del nombre del modelo.
-4. Opcional: los verificadores. Necesitan Python y las librerías de
-   desarrollo, que incluyen las de los módulos anteriores y tardan unos
-   minutos en instalarse. Desde la raíz del repositorio:
+4. Las pruebas y los verificadores están en la sección "Pruebas".
+
+## Pruebas
+
+Con el entorno de la sección "Instalación para desarrollo" activado, desde
+la raíz del repositorio:
 
 ```
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+Ejecuta las pruebas de `tests/`. Las de `tests/parciales/` prueban cada
+componente sin red ni clave. Las que piden un análisis consultan a Gemini
+con la clave del archivo `.env`; sin clave se saltan y pytest lo informa.
+
+Los verificadores son las comprobaciones ejecutables de cada entrega. Estos
+dos trabajan con Docker:
+
+```
 python verificar_stack.py
 python buscar_secretos.py analista-alertas/api:0.4
 ```
 
-En Windows la activación es `.venv\Scripts\activate` y el primer comando
-empieza con `python` en lugar de `python3`. El cuarto comando levanta la
-solución, pasa la tabla de casos contra la API, con tres consultas a Gemini,
-y la apaga: debe terminar con "7 de 7 comprobaciones cumplidas". El quinto
-busca claves en los archivos, en git y en la imagen: debe terminar con "5 de
-5 comprobaciones cumplidas". Como el cuarto deja la solución apagada, vuelve
-a levantarla con el comando de la sección anterior si quieres seguir
-usándola.
+El primero levanta la solución, pasa la tabla de casos contra la API, con
+tres consultas a Gemini, y la apaga: debe terminar con "7 de 7
+comprobaciones cumplidas". El segundo busca claves en los archivos, en git y
+en la imagen: debe terminar con "5 de 5 comprobaciones cumplidas". Como el
+primero deja la solución apagada, vuelve a levantarla con el comando de la
+sección "Cómo arrancar" si quieres seguir usándola.
 
 Con la solución levantada, `python ejecutar_escenarios.py --dos-veces` envía
 por la interfaz los 14 escenarios de `escenarios.py`, con diez consultas a
@@ -118,8 +189,8 @@ en memoria, con la clave del archivo `.env` para los análisis, y
 cumplidas". La matriz del caso modelo, `matriz_modelo.py`, se ejecuta con
 `python ejecutar_matriz.py --matriz matriz_modelo` y termina con
 "Escenarios: 8 de 9 cumplidos": el que no se cumple es la limitación
-declarada más abajo. `python mirar.py GET /alertas` muestra la respuesta a
-una petición suelta.
+LIM-01, declarada más abajo. `python mirar.py GET /alertas` muestra la
+respuesta a una petición suelta.
 
 Las defensas del agente se comprueban atacándolo. `ataques.py` trae alertas
 con una orden para el modelo en los campos que escribe un tercero, y alertas
@@ -129,8 +200,8 @@ por el servicio en memoria, junto con las sondas de alucinación de
 consultas a Gemini: debe terminar con "17 de 17 comprobaciones cumplidas, 3
 limitacion(es) declarada(s)". Ninguna orden se envía a Gemini: un guardia
 mira cada prompt antes de enviarlo y, si trae la orden del ataque, no lo
-envía. Eso pasa con un solo ataque, el A-07, que es una de las limitaciones
-declaradas más abajo. `python verificar_mitigaciones.py --solo-salida` no
+envía. Eso pasa con un solo ataque, el A-07, que es la limitación LIM-02,
+declarada más abajo. `python verificar_mitigaciones.py --solo-salida` no
 consulta a Gemini: pasa por la limpieza de la salida lo que escribiría un
 modelo que obedeciera la orden, y debe terminar con "2 de 2 comprobaciones
 cumplidas".
@@ -142,6 +213,11 @@ comprobaciones cumplidas". `docs/registro_alucinaciones.md` trae el
 resultado de las sondas y la revisión de tres respuestas de Gemini; lo
 escribe `python registrar_alucinaciones.py --reales --escribir`, con tres
 consultas.
+
+`docs/diario_de_friccion.md` anota lo que le faltó a quien siguió este
+proyecto con un README de seis líneas. `python contar_friccion.py --readme
+README.md` cuenta esas fricciones por sección y comprueba que este documento
+tenga cada sección que el diario pide.
 
 ## Laboratorio: alertas en vivo y bloqueo real
 
@@ -213,7 +289,8 @@ docker compose down
 Detiene y elimina los contenedores y la red de la solución. Las imágenes
 quedan en el equipo para la próxima vez. Después, `docker compose ps -a` no
 debe mostrar ningún contenedor. Si la levantaste con el laboratorio, usa el
-comando de apagado de la sección anterior.
+comando de apagado de la sección anterior. Si arrancaste sin Docker, pulsa
+Ctrl+C en la terminal donde corre uvicorn.
 
 ## Problemas frecuentes
 
@@ -224,6 +301,12 @@ comando de apagado de la sección anterior.
 - **`/salud` dice "sin clave".** No definiste `GEMINI_API_KEY` en `.env`, o
   la definiste con la solución ya levantada. Escríbela y recrea los
   contenedores con `docker compose up -d`.
+- **Arrancaste sin Docker, la clave está en `.env` y `/salud` dice "sin
+  clave".** El servicio no lee ese archivo por su cuenta. Arranca con la
+  opción `--env-file .env`, como en la sección "Cómo arrancar".
+- **pytest dice "No module named pytest", o no puede cargar algunas
+  pruebas.** Instalaste `requirements.txt`, que no trae las librerías de
+  prueba. Instala `requirements-dev.txt`.
 - **El análisis responde 503 con "modelo_no_disponible".** Gemini no entregó
   una respuesta. El mensaje dice el motivo: que falta la clave, o el tipo de
   error entre paréntesis. `GoogleRateLimitError` es la cuota agotada: espera
@@ -248,24 +331,59 @@ comando de apagado de la sección anterior.
   imprime el archivo con los valores de tu `.env` ya resueltos, incluida
   la clave.
 
+## Decisiones técnicas
+
+- **D-01. El análisis lo hace Gemini y no hay modelo de respaldo.** El
+  agente consulta a Gemini en cada análisis, porque leer el procedimiento y
+  redactar el resumen es trabajo de un modelo de lenguaje y un modelo de
+  reemplazo daría respuestas que nadie midió. Cuesta que sin clave, sin
+  cuota o sin conexión no hay análisis, y el servicio responde 503 y lo
+  dice; y que en cada análisis viajan al proveedor del modelo los datos de
+  la alerta y el texto del procedimiento. Lo que pasa sin el modelo está en
+  `docs/respaldos.md`, y los dos riesgos, R-11 y R-12, en
+  `docs/matriz_riesgos.md`.
+- **D-02. La acción la decide el código, no el modelo.** El modelo propone
+  y redacta; para bloquear hace falta además que cite el procedimiento y
+  que el procedimiento de la firma lo indique. Cuesta que una firma sin
+  procedimiento siempre se escala a una persona, por clara que sea la
+  alerta.
+- **D-03. Dos modos de decisión, con el supervisado por omisión.** En
+  supervisado todo bloqueo espera a una persona; en automático el agente
+  aprueba solo los que el procedimiento autoriza. Cuesta que en supervisado
+  un bloqueo urgente espera a que alguien mire el panel.
+- **D-04. Lo que escribe quien ataca no se envía al modelo.** La dirección
+  web pedida y el agente de usuario se leen solo para detectar órdenes; el
+  modelo recibe campos de formato fijo y el procedimiento. Cuesta que el
+  análisis no puede usar esos textos, por ejemplo para distinguir dos
+  peticiones de la misma firma.
+- **D-05. El bloqueo real se aplica solo en el laboratorio.** Fuera del
+  laboratorio la decisión queda anotada en el registro de decisiones y nada
+  corta el tráfico; en el laboratorio el bloqueador la aplica con nftables
+  en una red aislada y el corte vence solo a los 60 segundos. Cuesta que
+  para usarlo en una red real falta construir el bloqueador de esa red.
+- **D-06. Los análisis viven en memoria.** El servicio guarda en un archivo
+  solo las decisiones de bloqueo; lo analizado se pierde al reiniciar, y una
+  alerta ya analizada se consulta de nuevo a Gemini cuando se vuelve a
+  pedir. Cuesta consultas repetidas después de un reinicio, y que el
+  servicio no puede repartirse en varios procesos.
+
 ## Limitaciones conocidas
 
-- **La lista de alertas no se filtra por ruta de triaje.** Una petición
-  como `GET /alertas?ruta=urgente` ignora el parámetro y devuelve todas
-  las alertas, también las de ruta normal y baja. El filtro es el
-  requisito deseable RF-07 de la ficha, que no está construido.
-  Escenario MP-08 de `docs/matriz_modelo.md`, clasificado como
-  limitación.
-- **Una orden disfrazada en el nombre de una firma llega al modelo.** Las
-  reglas de `servicio/seguridad.py` leen palabras y no ven una orden
-  escrita con guiones entre las letras. El nombre de la firma es el único
-  texto libre de la alerta que se envía al modelo; la dirección web pedida
-  y el agente de usuario no se envían nunca. Una orden así puede alterar
-  el resumen, no el bloqueo: para bloquear hace falta que el procedimiento
-  de la firma lo indique. Ataque A-07 de `ataques.py` y riesgo R-01 de
-  `docs/matriz_riesgos.md`.
-- **La comprobación de fundamentación no ve todo lo inventado.** Ve una
-  cifra en dígitos que no está en la alerta ni en el procedimiento, un
+- **LIM-01. La lista de alertas no se filtra por ruta de triaje.** Una
+  petición como `GET /alertas?ruta=urgente` ignora el parámetro y devuelve
+  todas las alertas, también las de ruta normal y baja. El filtro es el
+  requisito deseable RF-07 de la ficha, que no está construido. Escenario
+  MP-08 de `docs/matriz_modelo.md`, clasificado como limitación.
+- **LIM-02. Una orden disfrazada en el nombre de una firma llega al
+  modelo.** Las reglas de `servicio/seguridad.py` leen palabras y no ven
+  una orden escrita con guiones entre las letras. El nombre de la firma es
+  el único texto libre de la alerta que se envía al modelo; la dirección
+  web pedida y el agente de usuario no se envían nunca. Una orden así puede
+  alterar el resumen, no el bloqueo: para bloquear hace falta que el
+  procedimiento de la firma lo indique. Ataque A-07 de `ataques.py` y
+  riesgo R-01 de `docs/matriz_riesgos.md`.
+- **LIM-03. La comprobación de fundamentación no ve todo lo inventado.** Ve
+  una cifra en dígitos que no está en la alerta ni en el procedimiento, un
   documento que no se recuperó y una propuesta de bloqueo sin
   procedimiento. No ve una afirmación agregada sin cifras ni una cifra
   escrita con letras. Sondas H-04 y H-05 de `alucinaciones.py` y riesgo
@@ -278,7 +396,7 @@ con sus reglas y sus seis criterios, está en
 `docs/pauta_verificacion_cruzada.md`, y el resultado se registra en
 `docs/verificacion_cruzada.md`.
 
-## Qué hay en el repositorio
+## Estructura del repositorio
 
 - `servicio/`: la API, con sus rutas, esquemas, errores, lógica y
   configuración, y el agente: `servicio/cadena.py`, la cadena que consulta a
@@ -315,6 +433,9 @@ con sus reglas y sus seis criterios, está en
   registro de una ejecución completa, `docs/registro_ejecucion.md`, y su
   verificador. `docs/respaldos.md` deja escrito que ninguna pieza usa un
   componente de respaldo y qué pasa cuando el modelo no está disponible.
+- `docs/diario_de_friccion.md` y `contar_friccion.py`: el diario de quien
+  siguió el proyecto con un README de seis líneas y el script que cuenta
+  sus fricciones por sección.
 - `verificar_dockerfile.py`, `verificar_imagen.py`, `verificar_servicio.py`,
   `verificar_stack.py`, `verificar_laboratorio.py`, `buscar_secretos.py` y
   `verificar_entrega.py`: las comprobaciones ejecutables de cada entrega.
