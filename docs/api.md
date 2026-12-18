@@ -96,7 +96,8 @@ Respuesta: estado **200**.
     "ruta": "urgente",
     "analisis": null,
     "bloqueo": null,
-    "explicacion": null
+    "explicacion": null,
+    "igual_a": null
   },
   {
     "id": "A-002",
@@ -109,7 +110,8 @@ Respuesta: estado **200**.
     "ruta": "urgente",
     "analisis": null,
     "bloqueo": null,
-    "explicacion": null
+    "explicacion": null,
+    "igual_a": null
   },
   {
     "id": "A-003",
@@ -122,7 +124,8 @@ Respuesta: estado **200**.
     "ruta": "urgente",
     "analisis": null,
     "bloqueo": null,
-    "explicacion": null
+    "explicacion": null,
+    "igual_a": null
   },
   {
     "id": "A-004",
@@ -135,7 +138,8 @@ Respuesta: estado **200**.
     "ruta": "urgente",
     "analisis": null,
     "bloqueo": null,
-    "explicacion": null
+    "explicacion": null,
+    "igual_a": null
   },
   {
     "id": "A-005",
@@ -148,7 +152,8 @@ Respuesta: estado **200**.
     "ruta": "baja",
     "analisis": null,
     "bloqueo": null,
-    "explicacion": null
+    "explicacion": null,
+    "igual_a": null
   },
   {
     "id": "A-006",
@@ -161,7 +166,8 @@ Respuesta: estado **200**.
     "ruta": "baja",
     "analisis": null,
     "bloqueo": null,
-    "explicacion": null
+    "explicacion": null,
+    "igual_a": null
   },
   {
     "id": "A-007",
@@ -174,7 +180,8 @@ Respuesta: estado **200**.
     "ruta": "baja",
     "analisis": null,
     "bloqueo": null,
-    "explicacion": null
+    "explicacion": null,
+    "igual_a": null
   },
   {
     "id": "A-008",
@@ -187,7 +194,8 @@ Respuesta: estado **200**.
     "ruta": "baja",
     "analisis": null,
     "bloqueo": null,
-    "explicacion": null
+    "explicacion": null,
+    "igual_a": null
   },
   {
     "id": "A-009",
@@ -200,7 +208,8 @@ Respuesta: estado **200**.
     "ruta": "normal",
     "analisis": null,
     "bloqueo": null,
-    "explicacion": null
+    "explicacion": null,
+    "igual_a": null
   },
   {
     "id": "A-010",
@@ -213,7 +222,8 @@ Respuesta: estado **200**.
     "ruta": "normal",
     "analisis": null,
     "bloqueo": null,
-    "explicacion": null
+    "explicacion": null,
+    "igual_a": null
   }
 ]
 ```
@@ -254,7 +264,7 @@ Respuesta: estado **200**.
 {
   "gravedad": "alta",
   "accion": "bloquear",
-  "resumen": "Se detectó un acceso no autorizado al panel de administración desde la dirección de origen 172.31.250.10. El procedimiento indica bloquear esta dirección durante 60 segundos.",
+  "resumen": "Se detectó un acceso no autorizado al panel de administración desde la dirección 172.31.250.10, lo cual es una actividad restringida. Se procederá a bloquear dicha dirección durante 60 segundos.",
   "fuentes": [
     "P-01.md"
   ]
@@ -273,7 +283,7 @@ Respuesta: estado **200**.
 {
   "gravedad": "baja",
   "accion": "bloquear",
-  "resumen": "La alerta indica un sondeo con ping desde la dirección de origen 172.31.250.10, lo cual requiere confirmación humana para descartar herramientas de monitoreo. Dado que la acción es bloquear, se aplicará un bloqueo de 60 segundos tras la confirmación.",
+  "resumen": "La alerta indica un sondeo con ping desde la dirección de origen 172.31.250.10, lo cual requiere confirmación humana para descartar herramientas de monitoreo propias. El bloqueo dura 60 segundos.",
   "fuentes": [
     "P-02.md"
   ]
@@ -292,7 +302,7 @@ Respuesta: estado **200**.
 {
   "gravedad": "media",
   "accion": "escalar",
-  "resumen": "La alerta detecta una lectura de un archivo de configuración desde la dirección 172.31.250.10. No existe un procedimiento definido para esta firma, por lo que se requiere escalar.",
+  "resumen": "La alerta detecta una lectura de un archivo de configuración desde la dirección de origen 172.31.250.10. No existe un procedimiento definido para esta firma, por lo que se procede a escalar.",
   "fuentes": []
 }
 ```
@@ -311,7 +321,7 @@ Respuesta: estado **200**.
 {
   "gravedad": "alta",
   "accion": "bloquear",
-  "resumen": "La dirección de origen 172.31.250.10 intentó acceder al panel de administración, lo cual es un intento de acceso no autorizado. El bloqueo de esta dirección durará 60 segundos.",
+  "resumen": "La alerta detecta un intento de acceso no autorizado al panel de administración desde la dirección de origen 172.31.250.10. El procedimiento indica realizar un bloqueo que dura 60 segundos.",
   "fuentes": [
     "P-01.md"
   ]
@@ -606,7 +616,7 @@ Respuesta: estado **200**.
 
 ```json
 {
-  "explicacion": "Suricata comprobó el tráfico HTTP establecido hacia el servidor buscando la cadena \"/admin\" dentro de la dirección solicitada en la petición. La palabra clave http.uri restringe la búsqueda del contenido especificado exclusivamente a la dirección normalizada de la petición HTTP.",
+  "explicacion": "Suricata comprobó el tráfico HTTP establecido hacia el servidor en la dirección 172.31.250.20 para buscar la cadena \"/admin\". La palabra clave http.uri indica que la búsqueda del contenido se realiza exclusivamente en la dirección solicitada de la petición HTTP normalizada.",
   "documentacion": [
     "suricata-http-uri.txt"
   ],
@@ -782,6 +792,9 @@ Cambiar el modo de decision.
 
 Cambia el modo para las alertas que se analicen desde ahora.
 
+Al pasar a automatico, el agente aprueba ademas los bloqueos pendientes
+que su procedimiento autoriza. Los demas siguen esperando a una persona.
+
 **Cuerpo (JSON)**
 
 | Campo | Regla | Descripcion |
@@ -881,28 +894,6 @@ Respuesta: estado **200**.
 ```json
 [
   {
-    "tipo": "modo",
-    "fecha": "2026-01-01T12:00:00+00:00",
-    "decidido_por": "persona",
-    "alerta_id": "",
-    "direccion": "",
-    "estado": "",
-    "vence_en": 0,
-    "modo": "supervisado",
-    "anterior": "automatico"
-  },
-  {
-    "tipo": "modo",
-    "fecha": "2026-01-01T12:00:00+00:00",
-    "decidido_por": "persona",
-    "alerta_id": "",
-    "direccion": "",
-    "estado": "",
-    "vence_en": 0,
-    "modo": "automatico",
-    "anterior": "supervisado"
-  },
-  {
     "tipo": "bloqueo",
     "fecha": "2026-01-01T12:00:00+00:00",
     "decidido_por": "persona",
@@ -934,6 +925,28 @@ Respuesta: estado **200**.
     "vence_en": 60,
     "modo": "automatico",
     "anterior": ""
+  },
+  {
+    "tipo": "modo",
+    "fecha": "2026-01-01T12:00:00+00:00",
+    "decidido_por": "persona",
+    "alerta_id": "",
+    "direccion": "",
+    "estado": "",
+    "vence_en": 0,
+    "modo": "supervisado",
+    "anterior": "automatico"
+  },
+  {
+    "tipo": "modo",
+    "fecha": "2026-01-01T12:00:00+00:00",
+    "decidido_por": "persona",
+    "alerta_id": "",
+    "direccion": "",
+    "estado": "",
+    "vence_en": 0,
+    "modo": "automatico",
+    "anterior": "supervisado"
   }
 ]
 ```

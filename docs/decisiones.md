@@ -52,17 +52,23 @@ cuesta. El README las resume; aquí está el detalle.
   servicio arranca en el modo de la variable MODO_DECISION, que por
   omisión es supervisado. Una persona lo cambia desde la interfaz con el
   servicio en marcha: el cambio vale para las alertas que se analicen
-  después, y cada cambio queda anotado en el registro de respuestas.
+  después. Al pasar a automático, el agente aprueba además los bloqueos
+  que estaban pendientes y cuyo procedimiento autoriza el bloqueo
+  automático; los demás siguen esperando a una persona. Cada cambio
+  queda anotado en el registro de respuestas.
 - **Alternativas descartadas:** Solo el modo supervisado: sin nadie en
   el panel, ningún bloqueo se aplicaría. Solo el automático: un error en
   un procedimiento bloquearía sin que nadie lo viera antes. Cambiar el
   modo solo con la variable y un reinicio: al reiniciar se pierden los
-  análisis hechos. Aprobar al pasar a automático los bloqueos que ya
-  estaban pendientes: se aplicarían bloqueos que una persona todavía no
-  miró.
+  análisis hechos. Dejar esperando, al pasar a automático, los bloqueos
+  que ya estaban pendientes: sin nadie en el panel esa dirección no
+  quedaría bloqueada, y sus alertas repetidas no se volverían a
+  analizar mientras el bloqueo siguiera pendiente.
 - **Costo:** En supervisado, un bloqueo urgente espera a que alguien
-  mire el panel. En automático, una persona no puede revocar por la API
-  un bloqueo que el agente ya aprobó (LIM-04). El modo elegido desde la
+  mire el panel. Al pasar a automático se aplican bloqueos pendientes
+  que una persona todavía no miró: la interfaz lo avisa antes de
+  confirmar. En automático, una persona no puede revocar por la API un
+  bloqueo que el agente ya aprobó (LIM-04). El modo elegido desde la
   interfaz se pierde al reiniciar: el servicio vuelve al de la variable.
 
 ## D-04 Lo que escribe quien ataca no se envía al modelo

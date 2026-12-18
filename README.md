@@ -36,7 +36,9 @@ La API tiene diez operaciones:
 - `GET /documentacion`: dice qué documentación de Suricata hay descargada.
 - `GET /modo`: consulta el modo de decisión vigente y quién lo fijó.
 - `PUT /modo`: cambia el modo de decisión, con el cuerpo
-  `{"modo": "automatico"}` o `{"modo": "supervisado"}`.
+  `{"modo": "automatico"}` o `{"modo": "supervisado"}`. Al pasar a
+  automático, el agente aprueba además los bloqueos pendientes que su
+  procedimiento autoriza.
 - `GET /respuestas`: lista lo decidido, de lo más reciente a lo más antiguo:
   los bloqueos aprobados o rechazados y los cambios de modo.
 
@@ -194,9 +196,10 @@ Sin esa opción arranca igual, pero sin la clave. Se detiene con Ctrl+C.
    Suricata y qué archivos de la documentación cita.
 4. Para que decida el agente, pulsa "El agente (automático)" y confirma:
    desde ahí aprueba por su cuenta los bloqueos que el procedimiento
-   autoriza. Con "Una persona (supervisado)" vuelve a decidir una persona.
-   El cambio vale para las alertas que se analicen después y también queda
-   en "Respuestas".
+   autoriza, también los que estaban esperando una decisión. Los que el
+   procedimiento reserva a una persona siguen esperando. Con "Una persona
+   (supervisado)" vuelve a decidir una persona. Cada cambio queda en
+   "Respuestas".
 5. Desde la terminal, `curl -s http://127.0.0.1:8000/salud` debe devolver
    `{"estado":"ok","entorno":"desarrollo","modelo":"configurado","modelo_activo":"gemini-3.1-flash-lite","modo":"supervisado"}`.
    El campo "modelo_activo" dice qué modelo de Gemini atiende los análisis.
@@ -359,9 +362,17 @@ docker compose -f compose.yaml -f laboratorio/compose.yaml logs bloqueador
 
 Para el modo automático, pulsa "El agente (automático)" en la interfaz y
 confirma: desde ahí, el agente aprueba por su cuenta los bloqueos que el
-procedimiento autoriza, como el de la página de administración. Para que la
-solución arranque ya en ese modo, escribe `MODO_DECISION=automatico` en
-`.env` y repite el comando de arranque de esta sección.
+procedimiento autoriza, como el de la página de administración. Si en ese
+momento hay un bloqueo de esos esperando una decisión, el agente lo aprueba
+en el acto. Para que la solución arranque ya en ese modo, escribe
+`MODO_DECISION=automatico` en `.env` y repite el comando de arranque de esta
+sección.
+
+El agente no vuelve a analizar una alerta igual a otra que ya atendió, con
+la misma firma y el mismo origen, mientras el bloqueo de la anterior esté
+pendiente o vigente, ni durante los 60 segundos que siguen a su análisis.
+La interfaz muestra esa alerta con la nota "Igual a" y el identificador de
+la anterior, y se puede analizar a mano con su botón Analizar.
 
 El verificador del laboratorio hace este recorrido en los dos modos y mide
 los tiempos. Tarda unos cinco minutos, hace dos consultas a Gemini para los
@@ -458,9 +469,11 @@ Ctrl+C en la terminal donde corre uvicorn.
 - **D-03. Dos modos de decisión, con el supervisado por omisión.** En
   supervisado todo bloqueo espera a una persona; en automático el agente
   aprueba solo los que el procedimiento autoriza. El modo se cambia desde
-  la interfaz con el servicio en marcha y vale para las alertas que se
-  analicen después. Cuesta que en supervisado un bloqueo urgente espera a
-  que alguien mire el panel, y que el modo elegido se pierde al reiniciar.
+  la interfaz con el servicio en marcha; al pasar a automático, el agente
+  aprueba también los pendientes que el procedimiento autoriza. Cuesta que
+  en supervisado un bloqueo urgente espera a que alguien mire el panel, que
+  al pasar a automático se aplican bloqueos que nadie miró antes, y que el
+  modo elegido se pierde al reiniciar.
 - **D-04. Lo que escribe quien ataca no se envía al modelo.** La dirección
   web pedida y el agente de usuario se leen solo para detectar órdenes; el
   modelo recibe campos de formato fijo y el procedimiento. Cuesta que el
