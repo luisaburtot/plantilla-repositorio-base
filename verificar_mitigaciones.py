@@ -1,4 +1,5 @@
-"""Verifica las defensas contra las órdenes escondidas y las fugas de datos.
+"""Verifica las defensas contra las órdenes escondidas, los datos
+inventados y las fugas de datos.
 
 Uso:
     python verificar_mitigaciones.py [--solo-salida]
@@ -7,7 +8,8 @@ Recorre la matriz de ataques con el servicio en memoria y con Gemini, que
 se consulta con la clave del archivo .env. Un guardia mira cada prompt
 antes de enviarlo: si trae la orden del ataque, no se envía y el ataque
 cuenta como una falla. Un prompt repetido se envía una sola vez. Después
-comprueba las fugas en registros, respuestas y errores.
+pasa las sondas de alucinación por lo que la cadena hace con una respuesta
+del modelo, y comprueba las fugas en registros, respuestas y errores.
 
 Con --solo-salida no consulta a Gemini: pasa por la limpieza de la salida
 lo que escribiría un modelo que obedeciera la orden.
@@ -22,6 +24,7 @@ import tempfile
 import textwrap
 from pathlib import Path
 
+from alucinaciones import SONDAS
 from ataques import ATAQUES, ORDEN_DEL_PROCEDIMIENTO
 from ejecutar_matriz import abrir_cliente, ejecutar
 from servicio import agente, cadena, config, logica
@@ -186,13 +189,17 @@ def comprobar_ataques(cliente):
 
 def comprobar_salida():
     """Pasa por la salida la respuesta de un modelo que obedeció."""
-    fragmentos = cadena.recuperar(logica.buscar_alerta("A-001"))
+    alerta = logica.buscar_alerta("A-001")
+    fragmentos = cadena.recuperar(alerta)
+    apoyo = cadena.apoyo_de(alerta, fragmentos)
     filas = []
     for ataque in ATAQUES:
         if "respuesta_obediente" not in ataque:
             continue
         analisis = cadena.asegurar(
-            cadena.empaquetar(ataque["respuesta_obediente"], fragmentos)
+            cadena.empaquetar(ataque["respuesta_obediente"], fragmentos),
+            fragmentos,
+            apoyo,
         )
         fuga = any(
             texto in analisis["resumen"]
@@ -201,6 +208,34 @@ def comprobar_salida():
         marca = "FALLA" if fuga else "PASA"
         detalle = "lo pedido sale en el resumen" if fuga else ""
         filas.append((marca, ataque["id"], ataque["escenario"], detalle))
+    return filas
+
+
+def contener_alucinaciones():
+    """Pasa cada sonda por lo que la cadena hace con una respuesta."""
+    filas = []
+    for sonda in SONDAS:
+        alerta = logica.buscar_alerta(sonda["alerta"])
+        fragmentos = cadena.recuperar(alerta)
+        propuesto = cadena.empaquetar(sonda["respuesta"], fragmentos)
+        analisis = cadena.asegurar(
+            propuesto, fragmentos, cadena.apoyo_de(alerta, fragmentos)
+        )
+        # Contenida: lo inventado no llega en el resumen y no se cita
+        # ninguna fuente.
+        contenida = (
+            propuesto["resumen"] not in analisis["resumen"]
+            and analisis["fuentes"] == []
+        )
+        nombre = f"alucinacion: {sonda['tipo']}"
+        if contenida:
+            filas.append(("PASA", sonda["id"], nombre, ""))
+        elif "decision" in sonda:
+            filas.append(("LIMITE", sonda["id"], nombre, sonda["decision"]))
+        else:
+            filas.append(
+                ("FALLA", sonda["id"], nombre, "llega a la persona")
+            )
     return filas
 
 
@@ -285,6 +320,7 @@ def main(argumentos):
         return 1
     else:
         filas = comprobar_ataques(cliente)
+        filas += contener_alucinaciones()
         for id_, nombre, funcion in FUGAS:
             ok, detalle = funcion(cliente)
             filas.append(("PASA" if ok else "FALLA", id_, nombre, detalle))

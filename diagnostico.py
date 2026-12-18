@@ -52,7 +52,14 @@ def main(alerta_id):
         fragmentos,
     )
     texto = paso("generar", modelo.generar, prompt)
-    paso("empaquetar", cadena.empaquetar, texto, fragmentos)
+    analisis = paso("empaquetar", cadena.empaquetar, texto, fragmentos)
+    paso(
+        "asegurar",
+        cadena.asegurar,
+        analisis,
+        fragmentos,
+        cadena.apoyo_de(alerta, fragmentos),
+    )
 
 
 if __name__ == "__main__":

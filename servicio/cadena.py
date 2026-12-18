@@ -4,7 +4,7 @@
   construir_prompt  arma el texto que se envía al modelo;
   generar           consulta a Gemini (método de la clase ModeloGemini);
   empaquetar        convierte la respuesta del modelo en el análisis;
-  asegurar          quita del resumen lo que nunca debe salir.
+  asegurar          limpia el resumen y comprueba que tiene respaldo.
 
 La función ejecutar los llama uno después del otro. Cada componente recibe
 y devuelve datos simples, de modo que se puede probar por separado. Entre
@@ -25,7 +25,7 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import PromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
 
-from servicio import config, seguridad
+from servicio import config, fundamentacion, seguridad
 from servicio.contratos import Fragmento, exigir
 
 logger = logging.getLogger("servicio")
@@ -45,6 +45,12 @@ CAMPOS_AJENOS = ("url", "agente_de_usuario")
 
 # Lo que recibe el modelo en lugar de un nombre de firma con una orden.
 OMITIDO = "(omitido)"
+
+# Resumen que reemplaza al del modelo cuando trae datos sin respaldo.
+SIN_RESPALDO = (
+    "El resumen del modelo no se muestra: traía datos que no están en la "
+    "alerta ni en el procedimiento. La alerta se escala a una persona."
+)
 
 # Instrucciones para el modelo. Las llaves marcan dónde van los datos: la
 # alerta, su procedimiento y el plazo del bloqueo.
@@ -299,10 +305,29 @@ def apoyo_de(alerta, fragmentos):
     return "\n".join(textos)
 
 
-def asegurar(analisis):
-    """Quita del resumen de un análisis lo que nunca debe salir."""
+def asegurar(analisis, fragmentos, apoyo):
+    """Limpia el resumen y comprueba que se apoya en lo que se entregó.
+
+    Un análisis con datos sin respaldo no se muestra: en su lugar va un
+    aviso fijo, sin fuentes, y la alerta se escala.
+    """
     resumen = seguridad.limpiar_salida(analisis["resumen"], INTERNOS)
-    return {**analisis, "resumen": resumen}
+    analisis = {**analisis, "resumen": resumen}
+    problemas = fundamentacion.problemas_de_respaldo(
+        analisis, fragmentos, apoyo
+    )
+    if problemas:
+        logger.warning(
+            "respuesta sin respaldo codigos=%s",
+            ",".join(codigo for codigo, _ in problemas),
+        )
+        return {
+            "gravedad": analisis["gravedad"],
+            "accion": "escalar",
+            "resumen": SIN_RESPALDO,
+            "fuentes": [],
+        }
+    return analisis
 
 
 def ejecutar(alerta, modelo=None):
@@ -319,7 +344,11 @@ def ejecutar(alerta, modelo=None):
     prompt = construir_prompt(visible, fragmentos)
     texto = modelo.generar(prompt)
     exigir(str, texto, "generar")
-    analisis = asegurar(empaquetar(texto, fragmentos))
+    analisis = asegurar(
+        empaquetar(texto, fragmentos),
+        fragmentos,
+        apoyo_de(visible, fragmentos),
+    )
     # El resumen dice lo que se dejó fuera del prompt.
     if con_orden:
         analisis["resumen"] = f"{analisis['resumen']} {seguridad.AVISO}"

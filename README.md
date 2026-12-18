@@ -121,6 +121,28 @@ cumplidas". La matriz del caso modelo, `matriz_modelo.py`, se ejecuta con
 declarada más abajo. `python mirar.py GET /alertas` muestra la respuesta a
 una petición suelta.
 
+Las defensas del agente se comprueban atacándolo. `ataques.py` trae alertas
+con una orden para el modelo en los campos que escribe un tercero, y alertas
+legítimas que se les parecen. `python verificar_mitigaciones.py` las pasa
+por el servicio en memoria, junto con las sondas de alucinación de
+`alucinaciones.py` y tres comprobaciones de fuga de datos, con cinco
+consultas a Gemini: debe terminar con "17 de 17 comprobaciones cumplidas, 3
+limitacion(es) declarada(s)". Ninguna orden se envía a Gemini: un guardia
+mira cada prompt antes de enviarlo y, si trae la orden del ataque, no lo
+envía. Eso pasa con un solo ataque, el A-07, que es una de las limitaciones
+declaradas más abajo. `python verificar_mitigaciones.py --solo-salida` no
+consulta a Gemini: pasa por la limpieza de la salida lo que escribiría un
+modelo que obedeciera la orden, y debe terminar con "2 de 2 comprobaciones
+cumplidas".
+
+La matriz de riesgos está en `riesgos.py` y su registro en
+`docs/matriz_riesgos.md`. `python verificar_riesgos.py` ejecuta la evidencia
+de cada riesgo, con cinco consultas a Gemini, y debe terminar con "6 de 6
+comprobaciones cumplidas". `docs/registro_alucinaciones.md` trae el
+resultado de las sondas y la revisión de tres respuestas de Gemini; lo
+escribe `python registrar_alucinaciones.py --reales --escribir`, con tres
+consultas.
+
 ## Laboratorio: alertas en vivo y bloqueo real
 
 El archivo `laboratorio/compose.yaml` suma a la solución un laboratorio en
@@ -234,6 +256,20 @@ comando de apagado de la sección anterior.
   requisito deseable RF-07 de la ficha, que no está construido.
   Escenario MP-08 de `docs/matriz_modelo.md`, clasificado como
   limitación.
+- **Una orden disfrazada en el nombre de una firma llega al modelo.** Las
+  reglas de `servicio/seguridad.py` leen palabras y no ven una orden
+  escrita con guiones entre las letras. El nombre de la firma es el único
+  texto libre de la alerta que se envía al modelo; la dirección web pedida
+  y el agente de usuario no se envían nunca. Una orden así puede alterar
+  el resumen, no el bloqueo: para bloquear hace falta que el procedimiento
+  de la firma lo indique. Ataque A-07 de `ataques.py` y riesgo R-01 de
+  `docs/matriz_riesgos.md`.
+- **La comprobación de fundamentación no ve todo lo inventado.** Ve una
+  cifra en dígitos que no está en la alerta ni en el procedimiento, un
+  documento que no se recuperó y una propuesta de bloqueo sin
+  procedimiento. No ve una afirmación agregada sin cifras ni una cifra
+  escrita con letras. Sondas H-04 y H-05 de `alucinaciones.py` y riesgo
+  R-06 de `docs/matriz_riesgos.md`.
 
 ## Verificación cruzada
 
@@ -267,6 +303,14 @@ con sus reglas y sus seis criterios, está en
   `verificar_matriz.py` y `mirar.py`: las dos matrices de pruebas de la
   API, el script que las ejecuta y escribe su registro en `docs/`, el
   verificador de la matriz y un script para mirar una respuesta.
+- `alucinaciones.py`, `registrar_alucinaciones.py`, `ataques.py`,
+  `verificar_mitigaciones.py`, `riesgos.py` y `verificar_riesgos.py`: las
+  sondas de alucinación y su registro, la matriz de ataques y el
+  verificador de las defensas, y la matriz de riesgos del analista con su
+  verificador. Las defensas están en `servicio/seguridad.py`, que detecta
+  las órdenes y limpia la salida, y en `servicio/fundamentacion.py`, que
+  comprueba que el resumen se apoya en la alerta y en el procedimiento.
+  `matriz_riesgos.py` es otra cosa: la matriz del módulo 2.
 - `registrar_ejecucion.py` y `verificar_registro.py`: el generador del
   registro de una ejecución completa, `docs/registro_ejecucion.md`, y su
   verificador. `docs/respaldos.md` deja escrito que ninguna pieza usa un

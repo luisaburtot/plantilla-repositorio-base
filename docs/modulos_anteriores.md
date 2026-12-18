@@ -146,7 +146,9 @@ La opción 3 gasta 3 peticiones de cada uno de los dos modelos.
   - `registro_ejecucion.md` : registro de la ejecución completa; la zona entre marcas la escribe `registrar_ejecucion.py` y las tres secciones de abajo se escriben a mano.
   - `respaldos.md` : inventario de las piezas de la solución; deja escrito que ninguna usa un componente de respaldo y qué pasa cuando el modelo no está disponible.
   - `matriz_modelo.md` y `matriz_pruebas.md` : registro de la última ejecución de cada Matriz de Pruebas, con su huella y el hallazgo de cada falla; los escribe `ejecutar_matriz.py --escribir`.
-- `servicio/` : servicio FastAPI del proyecto final (`config.py`, `esquemas.py`, `contratos.py`, `cadena.py`, `agente.py`, `logica.py`, `errores.py` y `main.py`); se arranca con `uvicorn servicio.main:app --env-file .env`.
+  - `registro_alucinaciones.md` : resultado de las sondas de alucinación y revisión de tres respuestas de Gemini; lo escribe `registrar_alucinaciones.py --reales --escribir`.
+  - `matriz_riesgos.md` : matriz de riesgos del analista de alertas, ordenada por el riesgo que queda, con su huella; la escribe `riesgos.py --escribir`.
+- `servicio/` : servicio FastAPI del proyecto final (`config.py`, `esquemas.py`, `contratos.py`, `cadena.py`, `seguridad.py`, `fundamentacion.py`, `agente.py`, `logica.py`, `errores.py` y `main.py`); se arranca con `uvicorn servicio.main:app --env-file .env`.
 - `datos/` : alertas de prueba capturadas en el laboratorio y procedimiento de cada firma.
 - `laboratorio/` : segundo archivo de composición, con la red aislada del atacante, la víctima, Suricata y el bloqueador; produce las alertas en vivo y sirvió para capturar las de prueba.
 - `tests/` : pruebas automatizadas del servicio; `test_api.py` ejecuta la tabla de casos con `python -m pytest -q`, `tests/parciales/` trae las pruebas de cada componente, sin red ni clave, y `tests/modelo/` las de la cadena completa con Gemini.
@@ -158,6 +160,9 @@ La opción 3 gasta 3 peticiones de cada uno de los dos modelos.
 - `verificar_registro.py` : comprueba seis condiciones del registro: estructura, secciones escritas, commit vigente, cifras coherentes, respaldos declarados y ausencia de secretos.
 - `matriz_modelo.py` y `matriz_pruebas.py` : las dos Matrices de Pruebas de la API; cada escenario declara la petición, lo esperado y el requisito de la ficha que cubre.
 - `ejecutar_matriz.py`, `verificar_matriz.py` y `mirar.py` : ejecuta una matriz contra la aplicación en memoria o contra un servicio en marcha, comprueba seis reglas de la matriz y su registro, y muestra la respuesta a una petición suelta.
+- `alucinaciones.py` y `registrar_alucinaciones.py` : sondas de alucinación, que son respuestas inventadas escritas a mano, y el script que les aplica las reglas de fundamentación y escribe el registro; con `--reales` revisa además tres respuestas de Gemini.
+- `ataques.py` y `verificar_mitigaciones.py` : matriz de ataques, con alertas que traen una orden para el modelo y alertas legítimas parecidas, y el verificador que las pasa por el servicio y comprueba además las sondas y las fugas de datos.
+- `riesgos.py` y `verificar_riesgos.py` : matriz de riesgos del analista de alertas y el verificador que ejecuta la evidencia de cada riesgo. La matriz del módulo 2 es `matriz_riesgos.py`.
 - `postman/` y `.postman/` : configuración de la extensión Postman de VS Code.
 - `verificar_servicio.py` : ejecuta contra el servicio los criterios de aceptación de la ficha.
 - `casos.py` : tabla de casos válidos e inválidos del servicio.

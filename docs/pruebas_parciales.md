@@ -8,6 +8,7 @@
 | empaquetar | texto de la respuesta y fragmentos | análisis {gravedad, accion, resumen, fuentes} | ninguno: respuestas y fragmentos escritos a mano | tests/parciales/test_empaquetar.py | acepta fuentes que no se recuperaron | sí |
 | configuración | variables de entorno | entorno, clave, estado del modelo | monkeypatch con valores falsos | tests/parciales/test_config.py | pedir la clave sin ella ya no falla | sí |
 | decisión de bloqueo | propuesta, procedimiento y modo de decisión | análisis verificado y bloqueo (diccionario) | ninguno: estados del agente escritos a mano | tests/parciales/test_bloqueos.py | el bloqueo nace aprobado en lugar de pendiente | sí |
+| asegurar | análisis, fragmentos y texto de apoyo | análisis {gravedad, accion, resumen, fuentes}, limpio y con respaldo | ninguno: alertas, análisis y fragmentos escritos a mano | tests/parciales/test_asegurar.py | un resumen sin respaldo se entrega igual | sí |
 
 Ningún componente se prueba con un modelo de reemplazo. Las pruebas parciales cubren lo que no necesita a Gemini; la respuesta del modelo y la cadena completa se prueban con Gemini en `tests/modelo/test_cadena_real.py`, que necesita la clave del archivo `.env` y hace tres consultas.
 
@@ -32,4 +33,6 @@ python verificar_defectos.py servicio/config.py \
 python verificar_defectos.py servicio/agente.py \
   '"estado": "pendiente",' '"estado": "aprobado",' \
   tests/parciales/test_bloqueos.py
+python verificar_defectos.py servicio/cadena.py \
+  'if problemas:' 'if False:' tests/parciales/test_asegurar.py
 ```
