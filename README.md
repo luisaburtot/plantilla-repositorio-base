@@ -11,7 +11,13 @@ lo autoriza. Con el laboratorio, las alertas llegan en vivo y el bloqueo se
 aplica con nftables. Trae una interfaz web para operarlo. Las alertas de
 prueba se capturaron en el laboratorio y los procedimientos son de ejemplo.
 
-La API tiene cinco operaciones:
+El agente también explica cómo detectó Suricata cada alerta: lee la regla
+que la produjo y la documentación oficial de Suricata, que se descarga
+aparte. La explicación no decide nada: la acción sale solo del
+procedimiento. Desde la interfaz se elige quién decide los bloqueos, el
+agente o una persona, con el servicio en marcha.
+
+La API tiene diez operaciones:
 
 - `GET /salud`: dice si el servicio está en pie, si hay clave y qué modelo
   atiende los análisis.
@@ -24,11 +30,21 @@ La API tiene cinco operaciones:
   alerta.
 - `POST /alertas/{alerta_id}/decision`: aprueba o rechaza ese bloqueo, con
   el cuerpo `{"decision": "aprobar"}` o `{"decision": "rechazar"}`.
+- `POST /alertas/{alerta_id}/explicacion`: pide al agente la explicación de
+  la alerta con la documentación de Suricata y devuelve el texto y los
+  archivos de documentación que cita.
+- `GET /documentacion`: dice qué documentación de Suricata hay descargada.
+- `GET /modo`: consulta el modo de decisión vigente y quién lo fijó.
+- `PUT /modo`: cambia el modo de decisión, con el cuerpo
+  `{"modo": "automatico"}` o `{"modo": "supervisado"}`.
+- `GET /respuestas`: lista lo decidido, de lo más reciente a lo más antiguo:
+  los bloqueos aprobados o rechazados y los cambios de modo.
 
 El identificador de una alerta tiene el formato A-000: la letra A, un guion
 y al menos tres cifras, como A-001. Las operaciones se usan en este orden:
 listar, analizar y decidir. Una alerta no tiene bloqueo hasta que se
-analiza, y solo lo tiene si el análisis propone bloquear. La referencia de
+analiza, y solo lo tiene si el análisis propone bloquear. La explicación no
+depende del análisis: se puede pedir antes o después. La referencia de
 cada operación, con ejemplos ejecutados contra el servicio, está en
 `docs/api.md`.
 
@@ -40,6 +56,9 @@ cada operación, con ejemplos ejecutados contra el servicio, está en
   Gemini cada vez que analiza una alerta.
 - Para ejecutar las pruebas y los verificadores, o para arrancar sin
   Docker: Python 3.12, que es la versión de la imagen de Docker.
+- Para que el agente explique las alertas: conexión a internet una vez, al
+  descargar la documentación de Suricata, y el entorno de Python de la
+  sección siguiente.
 
 ## Instalación para desarrollo
 
@@ -77,7 +96,8 @@ instalación tarda unos minutos.
 - `MODO_DECISION` (configuración): `supervisado` o `automatico`. En
   `supervisado` todo bloqueo espera la decisión de una persona; en
   `automatico` el agente aprueba los bloqueos que el procedimiento de la
-  firma autoriza. Por omisión, `supervisado`.
+  firma autoriza. Por omisión, `supervisado`. Es el modo con que arranca
+  el servicio: con el servicio en marcha se cambia desde la interfaz.
 - `AI_MODEL` (configuración): modelo de Gemini que usan el agente y los
   scripts de los módulos anteriores. Por omisión, `gemini-3.1-flash-lite`.
 - `RUTA_ALERTAS` (configuración): archivo donde el detector de intrusos
@@ -89,10 +109,43 @@ instalación tarda unos minutos.
 - `VIGILANCIA` (configuración): con `si`, el servicio analiza por su cuenta
   cada alerta nueva; con otro valor, espera a que se le pida. Por omisión,
   `no`.
+- `RUTA_DOCUMENTACION` (configuración): carpeta con la documentación de
+  Suricata ya descargada. Por omisión, `datos/documentacion/`.
 
-Las tres últimas cuentan al arrancar sin Docker. Con Docker Compose el
+Las cuatro últimas cuentan al arrancar sin Docker. Con Docker Compose el
 contenedor recibe solo las cuatro primeras, y el laboratorio fija por su
 cuenta el archivo de alertas y la vigilancia.
+
+## Documentación de Suricata
+
+El agente explica cada alerta con la documentación oficial de Suricata. Esa
+documentación no viene en el repositorio: es de Suricata, no de este
+proyecto. Se descarga una vez, con el entorno de la sección "Instalación
+para desarrollo" activado y desde la raíz del repositorio:
+
+```
+python descargar_documentacion.py
+```
+
+El programa lee las reglas de `laboratorio/reglas/laboratorio.rules`, toma
+las palabras clave de cada regla y baja del repositorio oficial de Suricata
+la sección que explica cada una, en la versión del detector del
+laboratorio. Lo deja en `datos/documentacion/`, con un índice que dice qué
+textos corresponden a cada firma, y termina con "escrito
+datos/documentacion: 6 textos para 3 firmas". Los textos están en inglés,
+como los publica Suricata; la explicación del agente sale en español.
+
+`python descargar_documentacion.py --comprobar` no descarga nada: dice si lo
+descargado corresponde a las reglas actuales. Si cambias las reglas, vuelve
+a descargar.
+
+La imagen de Docker copia la carpeta `datos/` al construirse: descarga antes
+de levantar la solución, o vuelve a levantarla con `--build` después de
+descargar. Sin la descarga todo lo demás funciona igual: la interfaz dice
+"Documentación: sin descargar" y las alertas no llevan explicación. Las
+pruebas y los ejemplos de `docs/api.md` no usan lo descargado: usan los
+fragmentos de prueba de `datos/documentacion_prueba/`, escritos para este
+proyecto.
 
 ## Cómo arrancar
 
@@ -128,18 +181,28 @@ Sin esa opción arranca igual, pero sin la clave. Se detiene con Ctrl+C.
 1. `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`. Si
    alguno dice `health: starting`, espera unos segundos y repite el comando:
    la interfaz arranca cuando la API ya está sana.
-2. Abre http://127.0.0.1:8080: aparece la tabla con las alertas de prueba,
-   de la A-001 a la A-010. Pulsa Analizar en la fila de A-001: en unos
-   segundos el agente muestra su análisis, con la acción "bloquear" y, en
-   las fuentes, el procedimiento P-01, que es el archivo
-   `datos/procedimientos/P-01.md`. En la columna Bloqueo queda "pendiente",
-   con los botones Aprobar y Rechazar.
-3. Desde la terminal, `curl -s http://127.0.0.1:8000/salud` debe devolver
+2. Abre http://127.0.0.1:8080. Arriba dice quién decide los bloqueos: al
+   arrancar, "Una persona (supervisado)". Más abajo está la tabla con las
+   alertas de prueba, de la A-001 a la A-010. Pulsa Analizar en la fila de
+   A-001: en unos segundos el bloqueo aparece en "Esperan tu decisión", con
+   el análisis del agente, la acción "bloquear" y, en las fuentes, el
+   procedimiento P-01, que es el archivo `datos/procedimientos/P-01.md`.
+   Ahí están los botones Aprobar y Rechazar. Al pulsar uno, la decisión
+   queda en la tabla "Respuestas", con su hora y con quién la tomó.
+3. Si descargaste la documentación de Suricata, pulsa "Explicar con la
+   documentación" en una alerta analizada: el agente agrega cómo la detectó
+   Suricata y qué archivos de la documentación cita.
+4. Para que decida el agente, pulsa "El agente (automático)" y confirma:
+   desde ahí aprueba por su cuenta los bloqueos que el procedimiento
+   autoriza. Con "Una persona (supervisado)" vuelve a decidir una persona.
+   El cambio vale para las alertas que se analicen después y también queda
+   en "Respuestas".
+5. Desde la terminal, `curl -s http://127.0.0.1:8000/salud` debe devolver
    `{"estado":"ok","entorno":"desarrollo","modelo":"configurado","modelo_activo":"gemini-3.1-flash-lite","modo":"supervisado"}`.
    El campo "modelo_activo" dice qué modelo de Gemini atiende los análisis.
    Sin clave en `.env`, dice "sin clave" en lugar de "configurado" y
    "ninguno" en lugar del nombre del modelo.
-4. Las pruebas y los verificadores están en la sección "Pruebas".
+6. Las pruebas y los verificadores están en la sección "Pruebas".
 
 ## Pruebas
 
@@ -226,9 +289,9 @@ tenga cada sección que el diario pide.
 La referencia de la API, `docs/api.md`, se genera ejecutando los ejemplos de
 `ejemplos_api.py` contra el servicio. `python generar_api_md.py` la escribe
 y `python generar_api_md.py --comprobar` falla si dejó de estar al día; cada
-vez hace cuatro consultas a Gemini. El resumen de un análisis lo redacta el
-modelo y cambia de una ejecución a otra: la comprobación compara todo lo
-demás.
+vez hace cinco consultas a Gemini. El resumen de un análisis y el texto de
+una explicación los redacta el modelo y cambian de una ejecución a otra: la
+comprobación compara todo lo demás.
 
 Las decisiones y las limitaciones tienen su propio verificador.
 `python verificar_decisiones.py` cruza `docs/decisiones.md` y
@@ -278,9 +341,10 @@ docker compose -f compose.yaml -f laboratorio/compose.yaml exec -T atacante wget
 El comando termina con error porque esa página no existe en la víctima; lo
 que importa es que la petición viaja y Suricata la ve. En
 http://127.0.0.1:8080 la alerta aparece en unos segundos, el agente la
-analiza y el bloqueo queda pendiente. Al pulsar Aprobar, el bloqueador corta
-el tráfico del atacante durante 60 segundos. Se comprueba con una petición a
-la página principal, que sí existe:
+analiza y el bloqueo queda pendiente. Con la documentación de Suricata
+descargada, el agente agrega además su explicación. Al pulsar Aprobar, el
+bloqueador corta el tráfico del atacante durante 60 segundos. Se comprueba
+con una petición a la página principal, que sí existe:
 
 ```
 docker compose -f compose.yaml -f laboratorio/compose.yaml exec -T atacante wget -q -T 5 -O /dev/null http://victima/ && echo responde || echo "sin respuesta"
@@ -293,14 +357,16 @@ Lo que hizo el bloqueador se ve con:
 docker compose -f compose.yaml -f laboratorio/compose.yaml logs bloqueador
 ```
 
-Para el modo automático, escribe `MODO_DECISION=automatico` en `.env` y
-repite el comando de arranque de esta sección: la API se recrea y, desde
-ahí, el agente aprueba por su cuenta los bloqueos que el procedimiento
-autoriza, como el de la página de administración.
+Para el modo automático, pulsa "El agente (automático)" en la interfaz y
+confirma: desde ahí, el agente aprueba por su cuenta los bloqueos que el
+procedimiento autoriza, como el de la página de administración. Para que la
+solución arranque ya en ese modo, escribe `MODO_DECISION=automatico` en
+`.env` y repite el comando de arranque de esta sección.
 
 El verificador del laboratorio hace este recorrido en los dos modos y mide
-los tiempos. Tarda unos cinco minutos, hace dos consultas a Gemini y deja la
-solución apagada:
+los tiempos. Tarda unos cinco minutos, hace dos consultas a Gemini para los
+análisis, y hasta dos más para las explicaciones si la documentación está
+descargada, y deja la solución apagada:
 
 ```
 python verificar_laboratorio.py
@@ -351,6 +417,14 @@ Ctrl+C en la terminal donde corre uvicorn.
   contestó sin el formato pedido. Vuelve a pedir el análisis.
 - **La interfaz responde 502.** La API no está disponible: mira
   `docker compose logs api`.
+- **La interfaz dice "Documentación: sin descargar", o la explicación
+  responde 404 con "No hay documentacion descargada".** Falta la descarga,
+  o se hizo con la solución ya levantada. Sigue la sección "Documentación de
+  Suricata" y vuelve a levantar la solución con `--build`.
+- **Una alerta dice "La explicación del modelo no se muestra".** Gemini
+  agregó un dato que no está en la alerta, en la regla ni en la
+  documentación, y el servicio no muestra esa explicación. Pulsa "Pedir la
+  explicación otra vez".
 - **La interfaz responde 404 con "no_encontrado".** Esa alerta no existe.
 - **La interfaz responde 422 con "entrada_invalida".** El identificador no
   tiene el formato A-000: la letra A, un guion y al menos tres cifras.
@@ -383,8 +457,10 @@ Ctrl+C en la terminal donde corre uvicorn.
   alerta.
 - **D-03. Dos modos de decisión, con el supervisado por omisión.** En
   supervisado todo bloqueo espera a una persona; en automático el agente
-  aprueba solo los que el procedimiento autoriza. Cuesta que en supervisado
-  un bloqueo urgente espera a que alguien mire el panel.
+  aprueba solo los que el procedimiento autoriza. El modo se cambia desde
+  la interfaz con el servicio en marcha y vale para las alertas que se
+  analicen después. Cuesta que en supervisado un bloqueo urgente espera a
+  que alguien mire el panel, y que el modo elegido se pierde al reiniciar.
 - **D-04. Lo que escribe quien ataca no se envía al modelo.** La dirección
   web pedida y el agente de usuario se leen solo para detectar órdenes; el
   modelo recibe campos de formato fijo y el procedimiento. Cuesta que el
@@ -400,6 +476,12 @@ Ctrl+C en la terminal donde corre uvicorn.
   alerta ya analizada se consulta de nuevo a Gemini cuando se vuelve a
   pedir. Cuesta consultas repetidas después de un reinicio, y que el
   servicio no puede repartirse en varios procesos.
+- **D-07. La documentación de Suricata se descarga y solo explica.** El
+  agente explica cada alerta con el texto oficial de Suricata, que se baja
+  aparte y no se sube al repositorio. La explicación se pide en una
+  consulta distinta de la del análisis y no decide nada: la acción sigue
+  saliendo del procedimiento. Cuesta una consulta más a Gemini por alerta,
+  una descarga con internet antes de usarla y textos en inglés.
 
 El detalle de cada decisión, con su contexto y lo que se descartó, está en
 `docs/decisiones.md`.
@@ -448,8 +530,11 @@ con sus reglas y sus seis criterios, está en
   Gemini, y `servicio/agente.py`, el grafo de LangGraph que lleva la
   decisión.
 - `interfaz/`: la página web y la receta de su imagen.
-- `datos/`: las alertas de prueba, en el formato de Suricata, y un
-  procedimiento por firma.
+- `datos/`: las alertas de prueba, en el formato de Suricata, un
+  procedimiento por firma, la carpeta donde queda la documentación de
+  Suricata descargada y los fragmentos de prueba de esa documentación.
+- `descargar_documentacion.py`: el programa que baja la documentación
+  oficial de Suricata para las palabras clave de las reglas.
 - `laboratorio/`: el segundo archivo de composición, las reglas de Suricata,
   el bloqueador y el script que capturó las alertas de prueba.
 - `compose.yaml`, `Dockerfile` e `interfaz/Dockerfile`: cómo se construye y

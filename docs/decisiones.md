@@ -46,16 +46,24 @@ cuesta. El README las resume; aquí está el detalle.
 - **Estado:** vigente
 - **Contexto:** Quien opera el servicio no siempre está frente al panel,
   y hay alertas cuyo procedimiento autoriza bloquear sin esperar.
-- **Decisión:** La variable MODO_DECISION elige entre supervisado, donde
-  todo bloqueo espera a una persona, y automático, donde el agente
-  aprueba solo los bloqueos de las firmas cuyo procedimiento dice
-  "Bloqueo automático: sí". Por omisión, supervisado.
+- **Decisión:** Hay dos modos: supervisado, donde todo bloqueo espera a
+  una persona, y automático, donde el agente aprueba solo los bloqueos
+  de las firmas cuyo procedimiento dice "Bloqueo automático: sí". El
+  servicio arranca en el modo de la variable MODO_DECISION, que por
+  omisión es supervisado. Una persona lo cambia desde la interfaz con el
+  servicio en marcha: el cambio vale para las alertas que se analicen
+  después, y cada cambio queda anotado en el registro de respuestas.
 - **Alternativas descartadas:** Solo el modo supervisado: sin nadie en
   el panel, ningún bloqueo se aplicaría. Solo el automático: un error en
-  un procedimiento bloquearía sin que nadie lo viera antes.
+  un procedimiento bloquearía sin que nadie lo viera antes. Cambiar el
+  modo solo con la variable y un reinicio: al reiniciar se pierden los
+  análisis hechos. Aprobar al pasar a automático los bloqueos que ya
+  estaban pendientes: se aplicarían bloqueos que una persona todavía no
+  miró.
 - **Costo:** En supervisado, un bloqueo urgente espera a que alguien
   mire el panel. En automático, una persona no puede revocar por la API
-  un bloqueo que el agente ya aprobó (LIM-04).
+  un bloqueo que el agente ya aprobó (LIM-04). El modo elegido desde la
+  interfaz se pierde al reiniciar: el servicio vuelve al de la variable.
 
 ## D-04 Lo que escribe quien ataca no se envía al modelo
 
@@ -109,3 +117,28 @@ cuesta. El README las resume; aquí está el detalle.
 - **Costo:** Después de un reinicio se pierden los análisis, y pedirlos
   de nuevo repite las consultas a Gemini. El servicio no puede
   repartirse en varios procesos.
+
+## D-07 La documentación de Suricata se descarga y solo explica
+
+- **Estado:** vigente
+- **Contexto:** El procedimiento de una firma dice qué hacer con la
+  alerta, pero no cómo la detectó Suricata. Eso está en la documentación
+  oficial de Suricata, que es de sus autores y no de este proyecto.
+- **Decisión:** El programa descargar_documentacion.py lee las reglas
+  del detector y baja del repositorio oficial de Suricata, en la versión
+  del laboratorio, la sección de cada palabra clave que usan. Lo
+  descargado queda fuera del repositorio. El agente explica cada alerta
+  con la regla que la produjo y esos textos, en una consulta a Gemini
+  distinta de la del análisis, y cita los archivos que usó. La
+  explicación pasa por los mismos controles que el resumen y no decide
+  nada: la acción sigue saliendo del procedimiento.
+- **Alternativas descartadas:** Subir al repositorio el texto oficial:
+  es material de terceros. Escribir notas propias en su lugar: el agente
+  no leería el texto oficial. Pedir la explicación en la misma consulta
+  del análisis: cambiaría un prompt ya medido, y un fallo de la
+  explicación dejaría a la alerta sin análisis.
+- **Costo:** Una consulta más a Gemini por cada alerta explicada. Hace
+  falta internet para la descarga, y repetirla si cambian las reglas.
+  Sin la descarga las alertas no llevan explicación. Los textos están en
+  inglés. Una palabra clave sin sección asociada en el programa no se
+  descarga.

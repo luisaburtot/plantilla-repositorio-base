@@ -4,7 +4,7 @@ Generado por `generar_api_md.py`: cada respuesta es la que el servicio devuelve.
 
 Direccion base: http://127.0.0.1:8000
 
-Los ejemplos se ejecutan en el orden en que aparecen y cada uno parte de lo que dejaron los anteriores. Se ejecutan con la configuracion por omision, salvo donde el ejemplo dice otra cosa, y con el reloj detenido: por eso todas las fechas son la misma. Los analisis los hace Gemini: el campo `resumen` lo redacta el modelo y su texto cambia de una ejecucion a otra.
+Los ejemplos se ejecutan en el orden en que aparecen y cada uno parte de lo que dejaron los anteriores. Se ejecutan con la configuracion por omision, salvo donde el ejemplo dice otra cosa, y con el reloj detenido: por eso todas las fechas son la misma. Los analisis y la explicacion los hace Gemini: los campos `resumen` y `explicacion` los redacta el modelo y su texto cambia de una ejecucion a otra.
 
 ## GET /salud
 
@@ -95,7 +95,8 @@ Respuesta: estado **200**.
     "destino": "172.31.250.20",
     "ruta": "urgente",
     "analisis": null,
-    "bloqueo": null
+    "bloqueo": null,
+    "explicacion": null
   },
   {
     "id": "A-002",
@@ -107,7 +108,8 @@ Respuesta: estado **200**.
     "destino": "172.31.250.20",
     "ruta": "urgente",
     "analisis": null,
-    "bloqueo": null
+    "bloqueo": null,
+    "explicacion": null
   },
   {
     "id": "A-003",
@@ -119,7 +121,8 @@ Respuesta: estado **200**.
     "destino": "172.31.250.20",
     "ruta": "urgente",
     "analisis": null,
-    "bloqueo": null
+    "bloqueo": null,
+    "explicacion": null
   },
   {
     "id": "A-004",
@@ -131,7 +134,8 @@ Respuesta: estado **200**.
     "destino": "172.31.250.20",
     "ruta": "urgente",
     "analisis": null,
-    "bloqueo": null
+    "bloqueo": null,
+    "explicacion": null
   },
   {
     "id": "A-005",
@@ -143,7 +147,8 @@ Respuesta: estado **200**.
     "destino": "172.31.250.20",
     "ruta": "baja",
     "analisis": null,
-    "bloqueo": null
+    "bloqueo": null,
+    "explicacion": null
   },
   {
     "id": "A-006",
@@ -155,7 +160,8 @@ Respuesta: estado **200**.
     "destino": "172.31.250.20",
     "ruta": "baja",
     "analisis": null,
-    "bloqueo": null
+    "bloqueo": null,
+    "explicacion": null
   },
   {
     "id": "A-007",
@@ -167,7 +173,8 @@ Respuesta: estado **200**.
     "destino": "172.31.250.20",
     "ruta": "baja",
     "analisis": null,
-    "bloqueo": null
+    "bloqueo": null,
+    "explicacion": null
   },
   {
     "id": "A-008",
@@ -179,7 +186,8 @@ Respuesta: estado **200**.
     "destino": "172.31.250.20",
     "ruta": "baja",
     "analisis": null,
-    "bloqueo": null
+    "bloqueo": null,
+    "explicacion": null
   },
   {
     "id": "A-009",
@@ -191,7 +199,8 @@ Respuesta: estado **200**.
     "destino": "172.31.250.20",
     "ruta": "normal",
     "analisis": null,
-    "bloqueo": null
+    "bloqueo": null,
+    "explicacion": null
   },
   {
     "id": "A-010",
@@ -203,7 +212,8 @@ Respuesta: estado **200**.
     "destino": "172.31.250.20",
     "ruta": "normal",
     "analisis": null,
-    "bloqueo": null
+    "bloqueo": null,
+    "explicacion": null
   }
 ]
 ```
@@ -244,7 +254,7 @@ Respuesta: estado **200**.
 {
   "gravedad": "alta",
   "accion": "bloquear",
-  "resumen": "Se detectó un acceso no autorizado al panel de administración desde la dirección 172.31.250.10. El procedimiento indica bloquear la dirección de origen, por lo que el bloqueo dura 60 segundos.",
+  "resumen": "Se detectó un acceso no autorizado al panel de administración desde la dirección de origen 172.31.250.10. El procedimiento indica bloquear esta dirección durante 60 segundos.",
   "fuentes": [
     "P-01.md"
   ]
@@ -263,7 +273,7 @@ Respuesta: estado **200**.
 {
   "gravedad": "baja",
   "accion": "bloquear",
-  "resumen": "Se detectó un sondeo con ping desde la dirección 172.31.250.10, lo cual puede indicar reconocimiento de red. El procedimiento indica bloquear la dirección tras confirmar que no es una herramienta interna, con una duración de 60 segundos.",
+  "resumen": "La alerta indica un sondeo con ping desde la dirección de origen 172.31.250.10, lo cual requiere confirmación humana para descartar herramientas de monitoreo. Dado que la acción es bloquear, se aplicará un bloqueo de 60 segundos tras la confirmación.",
   "fuentes": [
     "P-02.md"
   ]
@@ -282,7 +292,7 @@ Respuesta: estado **200**.
 {
   "gravedad": "media",
   "accion": "escalar",
-  "resumen": "La alerta detecta una lectura de un archivo de configuración desde la dirección de origen 172.31.250.10. No existe un procedimiento definido para esta firma.",
+  "resumen": "La alerta detecta una lectura de un archivo de configuración desde la dirección 172.31.250.10. No existe un procedimiento definido para esta firma, por lo que se requiere escalar.",
   "fuentes": []
 }
 ```
@@ -301,7 +311,7 @@ Respuesta: estado **200**.
 {
   "gravedad": "alta",
   "accion": "bloquear",
-  "resumen": "Se detectó un acceso no autorizado al panel de administración desde la dirección de origen 172.31.250.10, lo que indica un intento de intrusión. El procedimiento indica proceder con el bloqueo de dicha dirección durante 60 segundos.",
+  "resumen": "La dirección de origen 172.31.250.10 intentó acceder al panel de administración, lo cual es un intento de acceso no autorizado. El bloqueo de esta dirección durará 60 segundos.",
   "fuentes": [
     "P-01.md"
   ]
@@ -555,6 +565,377 @@ Respuesta: estado **422**.
     }
   ]
 }
+```
+
+## POST /alertas/{alerta_id}/explicacion
+
+Explicar una alerta con la documentacion de Suricata.
+
+Devuelve como detecto Suricata la alerta y que documentacion cita.
+
+Una explicacion con datos sin respaldo no se muestra: llega un aviso,
+sin citas, y se puede pedir otra vez.
+
+**Parametro de ruta**
+
+| Nombre | Regla | Descripcion |
+|--------|-------|-------------|
+| `alerta_id` | formato `^A-[0-9]{3,}$` | Identificador con formato A-000. |
+
+**Respuestas**
+
+| Estado | Significado |
+|--------|-------------|
+| 200 | Respuesta correcta. |
+| 404 | El recurso no existe. |
+| 422 | Entrada invalida. |
+| 502 | El modelo respondio sin el formato pedido. |
+| 503 | El modelo no esta disponible. |
+
+**Ejemplos**
+
+#### E-18. Una alerta explicada con los fragmentos de prueba
+
+Se obtiene arrancando el servicio con `RUTA_DOCUMENTACION=datos/documentacion_prueba`.
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/A-001/explicacion
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "explicacion": "Suricata comprobó el tráfico HTTP establecido hacia el servidor buscando la cadena \"/admin\" dentro de la dirección solicitada en la petición. La palabra clave http.uri restringe la búsqueda del contenido especificado exclusivamente a la dirección normalizada de la petición HTTP.",
+  "documentacion": [
+    "suricata-http-uri.txt"
+  ],
+  "version": "prueba"
+}
+```
+
+#### E-19. Una alerta cuya firma no tiene documentación
+
+Se obtiene arrancando el servicio con `RUTA_DOCUMENTACION=datos/documentacion_prueba`.
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/A-009/explicacion
+```
+
+Respuesta: estado **404**.
+
+```json
+{
+  "codigo": "no_encontrado",
+  "mensaje": "No hay documentacion descargada para la firma 1000009: ejecuta descargar_documentacion.py."
+}
+```
+
+#### E-20. Explicar una alerta que no existe
+
+Se obtiene arrancando el servicio con `RUTA_DOCUMENTACION=datos/documentacion_prueba`.
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/A-011/explicacion
+```
+
+Respuesta: estado **404**.
+
+```json
+{
+  "codigo": "no_encontrado",
+  "mensaje": "No existe la alerta A-011."
+}
+```
+
+#### E-21. Explicar con un identificador mal formado
+
+Se obtiene arrancando el servicio con `RUTA_DOCUMENTACION=datos/documentacion_prueba`.
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/1/explicacion
+```
+
+Respuesta: estado **422**.
+
+```json
+{
+  "codigo": "entrada_invalida",
+  "mensaje": "La peticion no cumple el formato esperado.",
+  "campos": [
+    {
+      "campo": "alerta_id",
+      "problema": "String should match pattern '^A-[0-9]{3,}$'"
+    }
+  ]
+}
+```
+
+#### E-22. Una explicación sin la clave de Gemini
+
+Se obtiene arrancando el servicio con `RUTA_DOCUMENTACION=datos/documentacion_prueba` y sin `GEMINI_API_KEY`.
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/A-005/explicacion
+```
+
+Respuesta: estado **503**.
+
+```json
+{
+  "codigo": "modelo_no_disponible",
+  "mensaje": "Falta la variable de entorno GEMINI_API_KEY."
+}
+```
+
+## GET /documentacion
+
+Consultar la documentacion descargada.
+
+Dice que documentacion de Suricata tiene el servicio.
+
+**Respuestas**
+
+| Estado | Significado |
+|--------|-------------|
+| 200 | Respuesta correcta. |
+
+**Ejemplos**
+
+#### E-23. Los fragmentos de prueba
+
+Se obtiene arrancando el servicio con `RUTA_DOCUMENTACION=datos/documentacion_prueba`.
+
+```
+curl -s http://127.0.0.1:8000/documentacion
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "version": "prueba",
+  "descargado": "2026-01-01T12:00:00+00:00",
+  "textos": [
+    "suricata-http-uri.txt",
+    "suricata-itype.txt"
+  ],
+  "firmas": [
+    1000001,
+    1000002
+  ]
+}
+```
+
+#### E-24. Sin documentación descargada
+
+Se obtiene arrancando el servicio con `RUTA_DOCUMENTACION=datos/sin-descargar`.
+
+```
+curl -s http://127.0.0.1:8000/documentacion
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "version": "",
+  "descargado": "",
+  "textos": [],
+  "firmas": []
+}
+```
+
+## GET /modo
+
+Consultar el modo de decision.
+
+Devuelve el modo vigente, quien lo fijo y cuando.
+
+**Respuestas**
+
+| Estado | Significado |
+|--------|-------------|
+| 200 | Respuesta correcta. |
+
+**Ejemplos**
+
+#### E-25. El modo con que arrancó el servicio
+
+```
+curl -s http://127.0.0.1:8000/modo
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "modo": "supervisado",
+  "decidido_por": "configuracion",
+  "fecha": ""
+}
+```
+
+## PUT /modo
+
+Cambiar el modo de decision.
+
+Cambia el modo para las alertas que se analicen desde ahora.
+
+**Cuerpo (JSON)**
+
+| Campo | Regla | Descripcion |
+|-------|-------|-------------|
+| `modo` | formato `^(supervisado\|automatico)$` | Modo de decision pedido: supervisado o automatico. |
+
+**Respuestas**
+
+| Estado | Significado |
+|--------|-------------|
+| 200 | Respuesta correcta. |
+| 422 | Entrada invalida. |
+
+**Ejemplos**
+
+#### E-26. Una persona deja que el agente decida
+
+```
+curl -s -X PUT http://127.0.0.1:8000/modo \
+  -H "Content-Type: application/json" \
+  -d '{"modo": "automatico"}'
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "modo": "automatico",
+  "decidido_por": "persona",
+  "fecha": "2026-01-01T12:00:00+00:00"
+}
+```
+
+#### E-27. Un modo que no existe
+
+```
+curl -s -X PUT http://127.0.0.1:8000/modo \
+  -H "Content-Type: application/json" \
+  -d '{"modo": "manual"}'
+```
+
+Respuesta: estado **422**.
+
+```json
+{
+  "codigo": "entrada_invalida",
+  "mensaje": "La peticion no cumple el formato esperado.",
+  "campos": [
+    {
+      "campo": "modo",
+      "problema": "String should match pattern '^(supervisado|automatico)$'"
+    }
+  ]
+}
+```
+
+#### E-28. Una persona vuelve a decidir ella
+
+```
+curl -s -X PUT http://127.0.0.1:8000/modo \
+  -H "Content-Type: application/json" \
+  -d '{"modo": "supervisado"}'
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "modo": "supervisado",
+  "decidido_por": "persona",
+  "fecha": "2026-01-01T12:00:00+00:00"
+}
+```
+
+## GET /respuestas
+
+Leer el registro de respuestas.
+
+Devuelve los bloqueos decididos y los cambios de modo.
+
+**Respuestas**
+
+| Estado | Significado |
+|--------|-------------|
+| 200 | Respuesta correcta. |
+
+**Ejemplos**
+
+#### E-29. Lo decidido en los ejemplos anteriores
+
+```
+curl -s http://127.0.0.1:8000/respuestas
+```
+
+Respuesta: estado **200**.
+
+```json
+[
+  {
+    "tipo": "modo",
+    "fecha": "2026-01-01T12:00:00+00:00",
+    "decidido_por": "persona",
+    "alerta_id": "",
+    "direccion": "",
+    "estado": "",
+    "vence_en": 0,
+    "modo": "supervisado",
+    "anterior": "automatico"
+  },
+  {
+    "tipo": "modo",
+    "fecha": "2026-01-01T12:00:00+00:00",
+    "decidido_por": "persona",
+    "alerta_id": "",
+    "direccion": "",
+    "estado": "",
+    "vence_en": 0,
+    "modo": "automatico",
+    "anterior": "supervisado"
+  },
+  {
+    "tipo": "bloqueo",
+    "fecha": "2026-01-01T12:00:00+00:00",
+    "decidido_por": "persona",
+    "alerta_id": "A-005",
+    "direccion": "172.31.250.10",
+    "estado": "rechazado",
+    "vence_en": 60,
+    "modo": "supervisado",
+    "anterior": ""
+  },
+  {
+    "tipo": "bloqueo",
+    "fecha": "2026-01-01T12:00:00+00:00",
+    "decidido_por": "persona",
+    "alerta_id": "A-001",
+    "direccion": "172.31.250.10",
+    "estado": "aprobado",
+    "vence_en": 60,
+    "modo": "supervisado",
+    "anterior": ""
+  },
+  {
+    "tipo": "bloqueo",
+    "fecha": "2026-01-01T12:00:00+00:00",
+    "decidido_por": "agente",
+    "alerta_id": "A-002",
+    "direccion": "172.31.250.10",
+    "estado": "aprobado",
+    "vence_en": 60,
+    "modo": "automatico",
+    "anterior": ""
+  }
+]
 ```
 
 ## Formato de los errores
