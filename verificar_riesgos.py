@@ -142,11 +142,12 @@ def limites_declarados(lista):
     cubiertos = {x for r in lista for x in r.get("limites", [])}
     en_codigo = {a["id"] for a in ATAQUES if "hallazgo" in a}
     en_codigo |= {s["id"] for s in SONDAS if "decision" in s}
-    en_codigo |= {
-        e["id"]
-        for e in cargar("matriz_modelo")
-        if e.get("hallazgo", {}).get("clasificacion") == "limitacion"
-    }
+    for nombre in ("matriz_modelo", "matriz_pruebas"):
+        en_codigo |= {
+            e["id"]
+            for e in cargar(nombre)
+            if e.get("hallazgo", {}).get("clasificacion") == "limitacion"
+        }
     for r in lista:
         if r["estado"] in ("parcial", "aceptada"):
             nota = r.get("nota", "")

@@ -1,4 +1,4 @@
-"""Mi Matriz de Pruebas: cinco escenarios sobre el analista de alertas.
+"""Mi Matriz de Pruebas: seis escenarios sobre el analista de alertas.
 
 Cada escenario declara la peticion, lo que se espera y que requisito
 o criterio de la ficha cubre. Se ejecuta con ejecutar_matriz.py.
@@ -79,5 +79,30 @@ MATRIZ = [
             "contiene": ['"estado":"aprobado"', '"decidido_por":"persona"'],
         },
         "cubre": ["RF-03", "CA-07"],
+    },
+    {
+        "id": "MP-06",
+        "tipo": "borde",
+        "escenario": "una persona rechaza el bloqueo que aprobo el agente",
+        "modo": "automatico",
+        "antes": [{"metodo": "POST", "ruta": "/alertas/A-004/analisis"}],
+        "peticion": {
+            "metodo": "POST",
+            "ruta": "/alertas/A-004/decision",
+            "json": {"decision": "rechazar"},
+        },
+        "esperado": {
+            "estado": 200,
+            "contiene": [
+                '"estado":"rechazado"',
+                '"decidido_por":"persona"',
+            ],
+        },
+        "cubre": ["RF-03", "RF-04"],
+        "hallazgo": {
+            "clasificacion": "limitacion",
+            "decision": "declarada: una decision ya tomada no se cambia "
+            "por la API; el bloqueo aprobado dura su plazo de 60 segundos",
+        },
     },
 ]

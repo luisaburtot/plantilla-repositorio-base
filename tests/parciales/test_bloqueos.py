@@ -4,7 +4,7 @@
 Cada prueba llama a un paso del agente con un estado escrito a mano, sin
 ejecutar el grafo y sin consultar al modelo.
 """
-from servicio import agente
+from servicio import agente, logica
 
 ALERTA = {"id": "A-001", "origen": "172.31.250.10"}
 # Procedimientos como los entrega la cadena: el primero autoriza el bloqueo
@@ -100,3 +100,20 @@ def test_contrato_el_bloqueo_tiene_sus_campos_y_sus_tipos():
         assert set(bloqueo) == set(CAMPOS)
         for campo, tipo in CAMPOS.items():
             assert isinstance(bloqueo[campo], tipo)
+
+
+def test_limitacion_lim_04_una_decision_ya_tomada_no_se_cambia(monkeypatch):
+    # Lo que el servicio no hace: LIM-04 de docs/limitaciones.md.
+    aprobado = {
+        "alerta_id": "A-001",
+        "direccion": "172.31.250.10",
+        "estado": "aprobado",
+        "modo": "automatico",
+        "decidido_por": "agente",
+        "fecha": "2026-01-01T12:00:00+00:00",
+        "vence_en": 60,
+    }
+    monkeypatch.setattr(
+        logica, "consultar_bloqueo", lambda alerta_id: dict(aprobado)
+    )
+    assert logica.decidir("A-001", "rechazar") == aprobado

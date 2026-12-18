@@ -28,7 +28,9 @@ La API tiene cinco operaciones:
 El identificador de una alerta tiene el formato A-000: la letra A, un guion
 y al menos tres cifras, como A-001. Las operaciones se usan en este orden:
 listar, analizar y decidir. Una alerta no tiene bloqueo hasta que se
-analiza, y solo lo tiene si el análisis propone bloquear.
+analiza, y solo lo tiene si el análisis propone bloquear. La referencia de
+cada operación, con ejemplos ejecutados contra el servicio, está en
+`docs/api.md`.
 
 ## Requisitos
 
@@ -186,7 +188,9 @@ ficha que cubre. `python ejecutar_matriz.py` la ejecuta contra la aplicación
 en memoria, con la clave del archivo `.env` para los análisis, y
 `python verificar_matriz.py` comprueba la matriz y su registro,
 `docs/matriz_pruebas.md`: debe terminar con "6 de 6 comprobaciones
-cumplidas". La matriz del caso modelo, `matriz_modelo.py`, se ejecuta con
+cumplidas". La matriz propia termina con "Escenarios: 5 de 6 cumplidos": el
+que no se cumple es la limitación LIM-04, declarada más abajo. La matriz
+del caso modelo, `matriz_modelo.py`, se ejecuta con
 `python ejecutar_matriz.py --matriz matriz_modelo` y termina con
 "Escenarios: 8 de 9 cumplidos": el que no se cumple es la limitación
 LIM-01, declarada más abajo. `python mirar.py GET /alertas` muestra la
@@ -218,6 +222,25 @@ consultas.
 proyecto con un README de seis líneas. `python contar_friccion.py --readme
 README.md` cuenta esas fricciones por sección y comprueba que este documento
 tenga cada sección que el diario pide.
+
+La referencia de la API, `docs/api.md`, se genera ejecutando los ejemplos de
+`ejemplos_api.py` contra el servicio. `python generar_api_md.py` la escribe
+y `python generar_api_md.py --comprobar` falla si dejó de estar al día; cada
+vez hace cuatro consultas a Gemini. El resumen de un análisis lo redacta el
+modelo y cambia de una ejecución a otra: la comprobación compara todo lo
+demás.
+
+Las decisiones y las limitaciones tienen su propio verificador.
+`python verificar_decisiones.py` cruza `docs/decisiones.md` y
+`docs/limitaciones.md` con este documento, con la matriz de riesgos y con
+las limitaciones que el código declara: debe terminar con "7 de 7
+comprobaciones cumplidas".
+
+La prueba de transferencia se anota en `transferencia.py`.
+`python registrar_transferencia.py --escribir` escribe su registro y
+`python verificar_transferencia.py` lo comprueba. La sesión todavía no se
+hizo: hasta entonces el verificador termina con "3 de 6 comprobaciones
+cumplidas".
 
 Este documento también se comprueba. `python verificar_readme.py` lo cruza
 con el proyecto: sus secciones, las variables de `.env.example`, los
@@ -378,6 +401,9 @@ Ctrl+C en la terminal donde corre uvicorn.
   pedir. Cuesta consultas repetidas después de un reinicio, y que el
   servicio no puede repartirse en varios procesos.
 
+El detalle de cada decisión, con su contexto y lo que se descartó, está en
+`docs/decisiones.md`.
+
 ## Limitaciones conocidas
 
 - **LIM-01. La lista de alertas no se filtra por ruta de triaje.** Una
@@ -399,6 +425,14 @@ Ctrl+C en la terminal donde corre uvicorn.
   procedimiento. No ve una afirmación agregada sin cifras ni una cifra
   escrita con letras. Sondas H-04 y H-05 de `alucinaciones.py` y riesgo
   R-06 de `docs/matriz_riesgos.md`.
+- **LIM-04. Una decisión ya tomada no se cambia.** Rechazar un bloqueo que
+  ya está aprobado responde 200 y lo deja aprobado. En modo automático, una
+  persona no puede revocar por la API el bloqueo que aprobó el agente: el
+  bloqueo dura su plazo de 60 segundos y vence solo. Escenario MP-06 de
+  `docs/matriz_pruebas.md` y riesgo R-10 de `docs/matriz_riesgos.md`.
+
+El detalle de cada limitación, con su origen, su efecto y lo que se
+decidió, está en `docs/limitaciones.md`.
 
 ## Verificación cruzada
 
@@ -449,6 +483,14 @@ con sus reglas y sus seis criterios, está en
   sus fricciones por sección.
 - `verificar_readme.py` y `probar_en_frio.py`: el verificador de este
   documento y la prueba que sigue sus pasos sobre un clon limpio.
+- `ejemplos_api.py` y `generar_api_md.py`: los ejemplos de cada operación
+  y el script que los ejecuta para escribir `docs/api.md`.
+- `transferencia.py`, `registrar_transferencia.py` y
+  `verificar_transferencia.py`: lo anotado en la prueba de transferencia,
+  el script que escribe su registro y su verificador.
+- `docs/decisiones.md`, `docs/limitaciones.md` y `verificar_decisiones.py`:
+  las decisiones de arquitectura, las limitaciones conocidas y el
+  verificador que las cruza con el resto del proyecto.
 - `verificar_dockerfile.py`, `verificar_imagen.py`, `verificar_servicio.py`,
   `verificar_stack.py`, `verificar_laboratorio.py`, `buscar_secretos.py` y
   `verificar_entrega.py`: las comprobaciones ejecutables de cada entrega.

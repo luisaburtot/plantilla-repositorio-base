@@ -181,8 +181,12 @@ RIESGOS = [
             "matriz:MP-01",
             "pruebas:tests/parciales/test_bloqueos.py",
         ],
-        "estado": "verificada",
+        "estado": "parcial",
         "residual": {"probabilidad": 2, "impacto": 4},
+        "limites": ["MP-06"],
+        "nota": "Una persona no puede revocar por la API el bloqueo que "
+        "aprobó el agente (MP-06 de matriz_pruebas.py): el plazo de 60 "
+        "segundos es el único límite",
     },
     {
         "id": "R-11",
