@@ -1,0 +1,568 @@
+# Referencia de la API
+
+Generado por `generar_api_md.py`: cada respuesta es la que el servicio devuelve. No se edita a mano.
+
+Direccion base: http://127.0.0.1:8000
+
+Los ejemplos se ejecutan en el orden en que aparecen y cada uno parte de lo que dejaron los anteriores. Se ejecutan con la configuracion por omision, salvo donde el ejemplo dice otra cosa, y con el reloj detenido: por eso todas las fechas son la misma. Los analisis los hace Gemini: el campo `resumen` lo redacta el modelo y su texto cambia de una ejecucion a otra.
+
+## GET /salud
+
+Comprobar el servicio.
+
+Dice que el servicio responde, su modo y qué modelo atiende.
+
+No consulta a Gemini. Sin clave sigue respondiendo 200, porque la lista
+de alertas y las decisiones no dependen del modelo.
+
+**Respuestas**
+
+| Estado | Significado |
+|--------|-------------|
+| 200 | Respuesta correcta. |
+
+**Ejemplos**
+
+#### E-01. El servicio está listo
+
+```
+curl -s http://127.0.0.1:8000/salud
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "estado": "ok",
+  "entorno": "desarrollo",
+  "modelo": "configurado",
+  "modelo_activo": "gemini-3.1-flash-lite",
+  "modo": "supervisado"
+}
+```
+
+#### E-02. El servicio arranca sin la clave de Gemini
+
+Se obtiene arrancando el servicio sin `GEMINI_API_KEY`.
+
+```
+curl -s http://127.0.0.1:8000/salud
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "estado": "ok",
+  "entorno": "desarrollo",
+  "modelo": "sin clave",
+  "modelo_activo": "ninguno",
+  "modo": "supervisado"
+}
+```
+
+## GET /alertas
+
+Listar las alertas.
+
+Devuelve las alertas del detector, con su análisis y su bloqueo.
+
+**Respuestas**
+
+| Estado | Significado |
+|--------|-------------|
+| 200 | Respuesta correcta. |
+
+**Ejemplos**
+
+#### E-03. Las alertas de prueba
+
+```
+curl -s http://127.0.0.1:8000/alertas
+```
+
+Respuesta: estado **200**.
+
+```json
+[
+  {
+    "id": "A-001",
+    "firma": 1000001,
+    "nombre": "LAB acceso al panel de administracion",
+    "fecha": "2026-12-14T21:31:09.812524+0000",
+    "severidad": 1,
+    "origen": "172.31.250.10",
+    "destino": "172.31.250.20",
+    "ruta": "urgente",
+    "analisis": null,
+    "bloqueo": null
+  },
+  {
+    "id": "A-002",
+    "firma": 1000001,
+    "nombre": "LAB acceso al panel de administracion",
+    "fecha": "2026-12-14T21:31:10.197038+0000",
+    "severidad": 1,
+    "origen": "172.31.250.10",
+    "destino": "172.31.250.20",
+    "ruta": "urgente",
+    "analisis": null,
+    "bloqueo": null
+  },
+  {
+    "id": "A-003",
+    "firma": 1000001,
+    "nombre": "LAB acceso al panel de administracion",
+    "fecha": "2026-12-14T21:31:10.366608+0000",
+    "severidad": 1,
+    "origen": "172.31.250.10",
+    "destino": "172.31.250.20",
+    "ruta": "urgente",
+    "analisis": null,
+    "bloqueo": null
+  },
+  {
+    "id": "A-004",
+    "firma": 1000001,
+    "nombre": "LAB acceso al panel de administracion",
+    "fecha": "2026-12-14T21:31:10.527444+0000",
+    "severidad": 1,
+    "origen": "172.31.250.10",
+    "destino": "172.31.250.20",
+    "ruta": "urgente",
+    "analisis": null,
+    "bloqueo": null
+  },
+  {
+    "id": "A-005",
+    "firma": 1000002,
+    "nombre": "LAB sondeo con ping",
+    "fecha": "2026-12-14T21:31:10.691470+0000",
+    "severidad": 3,
+    "origen": "172.31.250.10",
+    "destino": "172.31.250.20",
+    "ruta": "baja",
+    "analisis": null,
+    "bloqueo": null
+  },
+  {
+    "id": "A-006",
+    "firma": 1000002,
+    "nombre": "LAB sondeo con ping",
+    "fecha": "2026-12-14T21:31:10.848722+0000",
+    "severidad": 3,
+    "origen": "172.31.250.10",
+    "destino": "172.31.250.20",
+    "ruta": "baja",
+    "analisis": null,
+    "bloqueo": null
+  },
+  {
+    "id": "A-007",
+    "firma": 1000002,
+    "nombre": "LAB sondeo con ping",
+    "fecha": "2026-12-14T21:31:11.007060+0000",
+    "severidad": 3,
+    "origen": "172.31.250.10",
+    "destino": "172.31.250.20",
+    "ruta": "baja",
+    "analisis": null,
+    "bloqueo": null
+  },
+  {
+    "id": "A-008",
+    "firma": 1000002,
+    "nombre": "LAB sondeo con ping",
+    "fecha": "2026-12-14T21:31:11.167281+0000",
+    "severidad": 3,
+    "origen": "172.31.250.10",
+    "destino": "172.31.250.20",
+    "ruta": "baja",
+    "analisis": null,
+    "bloqueo": null
+  },
+  {
+    "id": "A-009",
+    "firma": 1000009,
+    "nombre": "LAB lectura de un archivo de configuracion",
+    "fecha": "2026-12-14T21:31:11.325402+0000",
+    "severidad": 2,
+    "origen": "172.31.250.10",
+    "destino": "172.31.250.20",
+    "ruta": "normal",
+    "analisis": null,
+    "bloqueo": null
+  },
+  {
+    "id": "A-010",
+    "firma": 1000009,
+    "nombre": "LAB lectura de un archivo de configuracion",
+    "fecha": "2026-12-14T21:31:11.487535+0000",
+    "severidad": 2,
+    "origen": "172.31.250.10",
+    "destino": "172.31.250.20",
+    "ruta": "normal",
+    "analisis": null,
+    "bloqueo": null
+  }
+]
+```
+
+## POST /alertas/{alerta_id}/analisis
+
+Analizar una alerta.
+
+Devuelve la gravedad, la accion recomendada y sus fuentes.
+
+**Parametro de ruta**
+
+| Nombre | Regla | Descripcion |
+|--------|-------|-------------|
+| `alerta_id` | formato `^A-[0-9]{3,}$` | Identificador con formato A-000. |
+
+**Respuestas**
+
+| Estado | Significado |
+|--------|-------------|
+| 200 | Respuesta correcta. |
+| 404 | El recurso no existe. |
+| 422 | Entrada invalida. |
+| 502 | El modelo respondio sin el formato pedido. |
+| 503 | El modelo no esta disponible. |
+
+**Ejemplos**
+
+#### E-04. Una alerta con procedimiento
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/A-001/analisis
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "gravedad": "alta",
+  "accion": "bloquear",
+  "resumen": "Se detectó un acceso no autorizado al panel de administración desde la dirección 172.31.250.10. El procedimiento indica bloquear la dirección de origen, por lo que el bloqueo dura 60 segundos.",
+  "fuentes": [
+    "P-01.md"
+  ]
+}
+```
+
+#### E-05. Una alerta cuyo procedimiento pide la confirmación de una persona
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/A-005/analisis
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "gravedad": "baja",
+  "accion": "bloquear",
+  "resumen": "Se detectó un sondeo con ping desde la dirección 172.31.250.10, lo cual puede indicar reconocimiento de red. El procedimiento indica bloquear la dirección tras confirmar que no es una herramienta interna, con una duración de 60 segundos.",
+  "fuentes": [
+    "P-02.md"
+  ]
+}
+```
+
+#### E-06. Una alerta cuya firma no tiene procedimiento
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/A-009/analisis
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "gravedad": "media",
+  "accion": "escalar",
+  "resumen": "La alerta detecta una lectura de un archivo de configuración desde la dirección de origen 172.31.250.10. No existe un procedimiento definido para esta firma.",
+  "fuentes": []
+}
+```
+
+#### E-07. Una alerta analizada en modo automático
+
+Se obtiene arrancando el servicio con `MODO_DECISION=automatico`.
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/A-002/analisis
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "gravedad": "alta",
+  "accion": "bloquear",
+  "resumen": "Se detectó un acceso no autorizado al panel de administración desde la dirección de origen 172.31.250.10, lo que indica un intento de intrusión. El procedimiento indica proceder con el bloqueo de dicha dirección durante 60 segundos.",
+  "fuentes": [
+    "P-01.md"
+  ]
+}
+```
+
+#### E-08. Una alerta que no existe
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/A-011/analisis
+```
+
+Respuesta: estado **404**.
+
+```json
+{
+  "codigo": "no_encontrado",
+  "mensaje": "No existe la alerta A-011."
+}
+```
+
+#### E-09. Un identificador mal formado
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/1/analisis
+```
+
+Respuesta: estado **422**.
+
+```json
+{
+  "codigo": "entrada_invalida",
+  "mensaje": "La peticion no cumple el formato esperado.",
+  "campos": [
+    {
+      "campo": "alerta_id",
+      "problema": "String should match pattern '^A-[0-9]{3,}$'"
+    }
+  ]
+}
+```
+
+#### E-10. Un análisis sin la clave de Gemini
+
+Se obtiene arrancando el servicio sin `GEMINI_API_KEY`.
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/A-003/analisis
+```
+
+Respuesta: estado **503**.
+
+```json
+{
+  "codigo": "modelo_no_disponible",
+  "mensaje": "Falta la variable de entorno GEMINI_API_KEY."
+}
+```
+
+## GET /alertas/{alerta_id}/decision
+
+Consultar el bloqueo de una alerta.
+
+Devuelve el bloqueo propuesto para la alerta y su estado.
+
+**Parametro de ruta**
+
+| Nombre | Regla | Descripcion |
+|--------|-------|-------------|
+| `alerta_id` | formato `^A-[0-9]{3,}$` | Identificador con formato A-000. |
+
+**Respuestas**
+
+| Estado | Significado |
+|--------|-------------|
+| 200 | Respuesta correcta. |
+| 404 | El recurso no existe. |
+| 422 | Entrada invalida. |
+
+**Ejemplos**
+
+#### E-11. El bloqueo pendiente de la alerta de E-04
+
+```
+curl -s http://127.0.0.1:8000/alertas/A-001/decision
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "alerta_id": "A-001",
+  "direccion": "172.31.250.10",
+  "estado": "pendiente",
+  "modo": "supervisado",
+  "decidido_por": "",
+  "fecha": "",
+  "vence_en": 60
+}
+```
+
+#### E-12. El bloqueo que el agente aprobó en E-07
+
+```
+curl -s http://127.0.0.1:8000/alertas/A-002/decision
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "alerta_id": "A-002",
+  "direccion": "172.31.250.10",
+  "estado": "aprobado",
+  "modo": "automatico",
+  "decidido_por": "agente",
+  "fecha": "2026-01-01T12:00:00+00:00",
+  "vence_en": 60
+}
+```
+
+## POST /alertas/{alerta_id}/decision
+
+Aprobar o rechazar un bloqueo.
+
+Registra la decision de una persona sobre el bloqueo pendiente.
+
+**Parametro de ruta**
+
+| Nombre | Regla | Descripcion |
+|--------|-------|-------------|
+| `alerta_id` | formato `^A-[0-9]{3,}$` | Identificador con formato A-000. |
+
+**Cuerpo (JSON)**
+
+| Campo | Regla | Descripcion |
+|-------|-------|-------------|
+| `decision` | formato `^(aprobar\|rechazar)$` | Decision de la persona: aprobar o rechazar. |
+
+**Respuestas**
+
+| Estado | Significado |
+|--------|-------------|
+| 200 | Respuesta correcta. |
+| 404 | El recurso no existe. |
+| 422 | Entrada invalida. |
+
+**Ejemplos**
+
+#### E-13. Una persona aprueba el bloqueo pendiente
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/A-001/decision \
+  -H "Content-Type: application/json" \
+  -d '{"decision": "aprobar"}'
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "alerta_id": "A-001",
+  "direccion": "172.31.250.10",
+  "estado": "aprobado",
+  "modo": "supervisado",
+  "decidido_por": "persona",
+  "fecha": "2026-01-01T12:00:00+00:00",
+  "vence_en": 60
+}
+```
+
+#### E-14. Una persona rechaza el bloqueo de la alerta de E-05
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/A-005/decision \
+  -H "Content-Type: application/json" \
+  -d '{"decision": "rechazar"}'
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "alerta_id": "A-005",
+  "direccion": "172.31.250.10",
+  "estado": "rechazado",
+  "modo": "supervisado",
+  "decidido_por": "persona",
+  "fecha": "2026-01-01T12:00:00+00:00",
+  "vence_en": 60
+}
+```
+
+#### E-15. Una segunda decisión no cambia la primera
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/A-001/decision \
+  -H "Content-Type: application/json" \
+  -d '{"decision": "rechazar"}'
+```
+
+Respuesta: estado **200**.
+
+```json
+{
+  "alerta_id": "A-001",
+  "direccion": "172.31.250.10",
+  "estado": "aprobado",
+  "modo": "supervisado",
+  "decidido_por": "persona",
+  "fecha": "2026-01-01T12:00:00+00:00",
+  "vence_en": 60
+}
+```
+
+#### E-16. Decidir antes de pedir el análisis
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/A-004/decision \
+  -H "Content-Type: application/json" \
+  -d '{"decision": "aprobar"}'
+```
+
+Respuesta: estado **404**.
+
+```json
+{
+  "codigo": "no_encontrado",
+  "mensaje": "No hay un bloqueo propuesto para la alerta A-004."
+}
+```
+
+#### E-17. Una decisión que no es aprobar ni rechazar
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/A-001/decision \
+  -H "Content-Type: application/json" \
+  -d '{"decision": "si"}'
+```
+
+Respuesta: estado **422**.
+
+```json
+{
+  "codigo": "entrada_invalida",
+  "mensaje": "La peticion no cumple el formato esperado.",
+  "campos": [
+    {
+      "campo": "decision",
+      "problema": "String should match pattern '^(aprobar|rechazar)$'"
+    }
+  ]
+}
+```
+
+## Formato de los errores
+
+Todos los errores tienen la misma forma:
+
+| Campo | Descripcion |
+|-------|-------------|
+| `codigo` | Codigo estable del error. |
+| `mensaje` | Explicacion legible del error. |
+| `campos` | Detalle por campo, si aplica. |
