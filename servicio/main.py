@@ -6,6 +6,10 @@ lógica de negocio: lo único que se decide es el código de estado, un 404
 cuando la lógica no encuentra lo que se pide. Los errores del modelo los
 convierte errores.py en un 503 o un 502.
 
+Además de las alertas, su análisis y su decisión, hay operaciones para
+pedir la explicación de una alerta con la documentación de Suricata, para
+ver y cambiar el modo de decisión y para leer el registro de respuestas.
+
 Arrancar desde la raíz del repositorio, con la clave del archivo .env:
     uvicorn servicio.main:app --env-file .env
 """
@@ -16,14 +20,19 @@ from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Path
 
-from servicio import config, logica
+from servicio import cadena, config, logica
 from servicio.errores import registrar
 from servicio.esquemas import (
     Alerta,
     Analisis,
     Bloqueo,
+    CambioDeModo,
     Decision,
+    Documentacion,
     ErrorRespuesta,
+    Explicacion,
+    Modo,
+    Respuesta,
 )
 
 
@@ -31,14 +40,15 @@ from servicio.esquemas import (
 async def ciclo_de_vida(app):
     """Prepara el servicio al arrancar.
 
-    Hace que sus avisos se muestren junto a los de uvicorn y pone en marcha
-    el vigilante si la configuración lo pide.
+    Hace que sus avisos se muestren junto a los de uvicorn y, si la
+    configuración lo pide, pone en marcha el vigilante y el explicador.
     """
     logging.getLogger("servicio").setLevel(logging.INFO)
     logging.getLogger("servicio").addHandler(logging.StreamHandler())
     if config.vigilancia():
-        # Hilo aparte, que termina junto con el servicio.
+        # Hilos aparte, que terminan junto con el servicio.
         threading.Thread(target=logica.vigilar, daemon=True).start()
+        threading.Thread(target=logica.explicador, daemon=True).start()
     yield
 
 
@@ -47,8 +57,9 @@ app = FastAPI(
     version="0.4.0",
     description=(
         "Lista las alertas del detector de intrusos, las analiza con un "
-        "agente que usa Gemini y el procedimiento de su firma, y registra "
-        "la decision de bloqueo."
+        "agente que usa Gemini y el procedimiento de su firma, las explica "
+        "con la documentacion de Suricata y registra la decision de "
+        "bloqueo."
     ),
     lifespan=ciclo_de_vida,
 )
@@ -191,3 +202,79 @@ def decidir(
             404, f"No hay un bloqueo propuesto para la alerta {alerta_id}."
         )
     return bloqueo
+
+
+@app.post(
+    "/alertas/{alerta_id}/explicacion",
+    response_model=Explicacion,
+    tags=["analisis"],
+    summary="Explicar una alerta con la documentacion de Suricata",
+    responses={**ERRORES, **ERRORES_DEL_MODELO},
+)
+def explicar_alerta(
+    alerta_id: Annotated[
+        str,
+        Path(
+            pattern=FORMATO_ID,
+            description="Identificador con formato A-000.",
+            examples=["A-001"],
+        ),
+    ],
+):
+    """Devuelve como detecto Suricata la alerta y que documentacion cita.
+
+    Una explicacion con datos sin respaldo no se muestra: llega un aviso,
+    sin citas, y se puede pedir otra vez.
+    """
+    try:
+        explicacion = logica.explicar(alerta_id)
+    except cadena.SinDocumentacion as error:
+        raise HTTPException(404, str(error))
+    if explicacion is None:
+        raise HTTPException(404, f"No existe la alerta {alerta_id}.")
+    return explicacion
+
+
+@app.get(
+    "/documentacion",
+    response_model=Documentacion,
+    tags=["sistema"],
+    summary="Consultar la documentacion descargada",
+)
+def consultar_documentacion():
+    """Dice que documentacion de Suricata tiene el servicio."""
+    return logica.documentacion()
+
+
+@app.get(
+    "/modo",
+    response_model=Modo,
+    tags=["decision"],
+    summary="Consultar el modo de decision",
+)
+def consultar_modo():
+    """Devuelve el modo vigente, quien lo fijo y cuando."""
+    return logica.estado_del_modo()
+
+
+@app.put(
+    "/modo",
+    response_model=Modo,
+    tags=["decision"],
+    summary="Cambiar el modo de decision",
+    responses={422: ERRORES[422]},
+)
+def cambiar_modo(cambio: CambioDeModo):
+    """Cambia el modo para las alertas que se analicen desde ahora."""
+    return logica.cambiar_modo(cambio.modo)
+
+
+@app.get(
+    "/respuestas",
+    response_model=list[Respuesta],
+    tags=["decision"],
+    summary="Leer el registro de respuestas",
+)
+def listar_respuestas():
+    """Devuelve los bloqueos decididos y los cambios de modo."""
+    return logica.respuestas()

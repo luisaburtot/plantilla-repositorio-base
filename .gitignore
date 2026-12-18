@@ -28,3 +28,8 @@ prompt_activo.json
 
 # Registro de decisiones que escribe el servicio al ejecutarse fuera de Docker
 registros/
+
+# Documentación de Suricata que baja descargar_documentacion.py. Es de
+# Suricata, no de este proyecto: se sube solo la carpeta vacía.
+datos/documentacion/*
+!datos/documentacion/.gitkeep

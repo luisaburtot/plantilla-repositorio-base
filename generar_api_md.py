@@ -5,9 +5,10 @@ Uso:
     python generar_api_md.py --comprobar  # falla si no está al día
 
 Se ejecuta desde la raíz del repositorio. Los ejemplos que piden un
-análisis consultan a Gemini con la clave del archivo .env: son cuatro
-consultas cada vez. El resumen de un análisis lo redacta Gemini y cambia de
-una ejecución a otra: --comprobar compara todo lo demás.
+análisis o una explicación consultan a Gemini con la clave del archivo
+.env: son cinco consultas cada vez. El resumen de un análisis y el texto de
+una explicación los redacta Gemini y cambian de una ejecución a otra:
+--comprobar compara todo lo demás.
 """
 import contextlib
 import json
@@ -43,8 +44,9 @@ ENTORNO_BASE = {
 }
 # Fecha que marca el reloj del servicio mientras se ejecutan los ejemplos.
 FECHA = "2026-01-01T12:00:00+00:00"
-# El resumen de un análisis dentro de una respuesta en JSON.
-RESUMEN = re.compile(r'("resumen": )"(?:[^"\\]|\\.)*"')
+# El resumen de un análisis o el texto de una explicación dentro de una
+# respuesta en JSON.
+RESUMEN = re.compile(r'("(?:resumen|explicacion)": )"(?:[^"\\]|\\.)*"')
 
 
 class EjemploFallido(Exception):
@@ -225,9 +227,9 @@ def sin_ejemplos(spec):
 
 
 def olvidar():
-    """Olvida los análisis hechos: los ejemplos parten sin ninguno."""
-    logica.HILOS.clear()
-    logica.MOMENTOS.clear()
+    """Olvida lo hecho: los ejemplos parten sin análisis, sin
+    explicaciones y con el modo de la configuración."""
+    logica.reiniciar()
     agente.PROPUESTAS.clear()
 
 
@@ -246,13 +248,15 @@ def documento():
         "parte de lo que dejaron los anteriores. Se ejecutan con la "
         "configuracion por omision, salvo donde el ejemplo dice otra "
         "cosa, y con el reloj detenido: por eso todas las fechas son "
-        "la misma. Los analisis los hace Gemini: el campo `resumen` lo "
-        "redacta el modelo y su texto cambia de una ejecucion a otra.",
+        "la misma. Los analisis y la explicacion los hace Gemini: los "
+        "campos `resumen` y `explicacion` los redacta el modelo y su "
+        "texto cambia de una ejecucion a otra.",
         "",
     ]
     # El documento sale igual cada vez que se genera, salvo los
-    # resúmenes: los ejemplos parten sin análisis hechos, el servicio da
-    # siempre la misma fecha y las decisiones van a un archivo temporal.
+    # resúmenes y las explicaciones: los ejemplos parten sin análisis
+    # hechos, el servicio da siempre la misma fecha y las decisiones y los
+    # cambios de modo van a una carpeta temporal.
     olvidar()
     reloj = agente.ahora
     agente.ahora = lambda: FECHA
@@ -272,7 +276,8 @@ def documento():
 
 
 def sin_resumenes(texto):
-    """Devuelve el documento sin el texto de los resúmenes."""
+    """Devuelve el documento sin el texto de los resúmenes ni el de las
+    explicaciones."""
     return RESUMEN.sub(r'\1"..."', texto)
 
 

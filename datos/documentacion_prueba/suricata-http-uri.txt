@@ -1,0 +1,8 @@
+http.uri
+--------
+
+Test fragment written for this project. It is not the official text.
+
+The http.uri keyword makes a rule look at the address asked for in an
+HTTP request, once it has been normalized. A content match that
+follows it is searched in that address and nowhere else.

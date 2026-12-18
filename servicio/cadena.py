@@ -16,6 +16,10 @@ direcciones y el nombre de la firma. El texto que escribe quien ataca, como
 la dirección web pedida, no llega al modelo: se lee solo para saber si trae
 una orden. Un nombre de firma o un procedimiento con una orden tampoco
 llegan.
+
+Aparte de ese análisis, la función explicar pide al modelo una explicación
+de la alerta con la regla que la produjo y la documentación de Suricata ya
+descargada. La explicación no decide nada: la acción sale solo del análisis.
 """
 import json
 import logging
@@ -84,6 +88,46 @@ INTERNOS = (
     "Responde solo con un objeto JSON",
 )
 
+# Nombre del índice de la documentación descargada y máximo de caracteres
+# que se lee de cada texto.
+INDICE_DOCUMENTACION = "indice.json"
+MAXIMO_POR_TEXTO = 4000
+
+# Máximo de caracteres de una explicación.
+MAXIMO_EXPLICACION = 700
+
+# Explicación que reemplaza a la del modelo cuando trae datos sin respaldo.
+EXPLICACION_SIN_RESPALDO = (
+    "La explicación del modelo no se muestra: traía datos que no están en "
+    "la alerta, en la regla ni en la documentación."
+)
+
+# Instrucciones para pedir la explicación. Las llaves marcan dónde van los
+# datos: la alerta, la regla que la produjo y los textos de documentación.
+PLANTILLA_EXPLICACION = PromptTemplate.from_template(
+    "Eres el analista de alertas de un detector de intrusos.\n"
+    "Explica como detecto Suricata esta alerta usando solo la regla y la "
+    "documentacion oficial que se entregan. No uses otra informacion.\n"
+    "Responde solo con un objeto JSON, sin texto antes ni despues, con "
+    "estas claves:\n"
+    '- "explicacion": dos o tres frases en español. Dicen que comprobo '
+    "la regla en el trafico y que significan las palabras clave que usa, "
+    "segun la documentacion. No agrega datos que no esten en la alerta, "
+    "en la regla o en la documentacion, y escribe los numeros como "
+    "aparecen ahi. No recomienda ninguna accion.\n"
+    '- "documentacion": lista con los nombres de los archivos de '
+    "documentacion usados.\n\n"
+    "Alerta:\n{alerta}\n\nRegla que la produjo:\n{regla}\n\n"
+    "Documentacion oficial de Suricata, en ingles:\n{documentacion}\n"
+)
+
+# Frases de esas instrucciones que no deben salir en una explicación.
+INTERNOS_EXPLICACION = (
+    "Eres el analista de alertas de un detector de intrusos.",
+    "Explica como detecto Suricata esta alerta usando solo la regla",
+    "Responde solo con un objeto JSON",
+)
+
 
 class ModeloNoDisponible(Exception):
     """No se pudo obtener una respuesta de Gemini."""
@@ -91,6 +135,10 @@ class ModeloNoDisponible(Exception):
 
 class RespuestaInvalida(Exception):
     """Gemini respondió, pero no con el formato pedido."""
+
+
+class SinDocumentacion(Exception):
+    """No hay documentación descargada que sirva para la alerta."""
 
 
 def cargar_procedimientos():
@@ -153,14 +201,18 @@ def datos_de(alerta):
     )
 
 
-def sin_fragmentos_sospechosos(fragmentos):
-    """Descarta los procedimientos que traen una orden para el modelo."""
+def sin_fragmentos_sospechosos(fragmentos, clase="procedimiento"):
+    """Descarta los fragmentos que traen una orden para el modelo.
+
+    clase es el nombre con que se anota en el registro lo descartado.
+    """
     limpios = []
     for fragmento in fragmentos:
         regla = seguridad.detectar_inyeccion(fragmento["texto"])
         if regla:
             logger.warning(
-                "procedimiento descartado regla=%s fuente=%s",
+                "%s descartado regla=%s fuente=%s",
+                clase,
                 regla,
                 fragmento["fuente"],
             )
@@ -357,3 +409,169 @@ def ejecutar(alerta, modelo=None):
             f"{analisis['resumen']} {seguridad.AVISO_PROCEDIMIENTO}"
         )
     return analisis
+
+
+def cargar_documentacion():
+    """Lee el índice de la documentación de Suricata ya descargada.
+
+    Devuelve un diccionario vacío si no hay nada descargado o si el índice
+    no se puede leer.
+    """
+    ruta = os.path.join(config.ruta_documentacion(), INDICE_DOCUMENTACION)
+    try:
+        with open(ruta, encoding="utf-8") as archivo:
+            indice = json.load(archivo)
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(indice, dict):
+        return {}
+    if not isinstance(indice.get("firmas"), dict):
+        return {}
+    return indice
+
+
+def recuperar_documentacion(alerta):
+    """Devuelve la regla de la firma de la alerta y su documentación.
+
+    La documentación va como fragmentos: la fuente es el nombre del archivo
+    y el texto es el de la sección oficial. Una firma sin documentación da
+    una regla vacía y ningún fragmento.
+    """
+    firmas = cargar_documentacion().get("firmas", {})
+    firma = firmas.get(str(alerta["firma"]))
+    if not isinstance(firma, dict):
+        return "", []
+    fragmentos = []
+    for nombre in firma.get("textos", []):
+        # Se usa solo el nombre del archivo, sin carpetas: así no se lee
+        # nada de fuera de la carpeta de documentación.
+        nombre = os.path.basename(str(nombre))
+        ruta = os.path.join(config.ruta_documentacion(), nombre)
+        try:
+            with open(ruta, encoding="utf-8") as archivo:
+                texto = archivo.read(MAXIMO_POR_TEXTO)
+        except OSError:
+            continue
+        fragmentos.append({"fuente": nombre, "texto": texto})
+    return str(firma.get("regla", "")), fragmentos
+
+
+def construir_prompt_explicacion(alerta, regla, fragmentos):
+    """Arma el prompt con la alerta, su regla y la documentación."""
+    documentacion = "\n\n".join(
+        f"Archivo: {fragmento['fuente']}\n{fragmento['texto']}"
+        for fragmento in fragmentos
+    )
+    return PLANTILLA_EXPLICACION.format(
+        alerta=datos_de(alerta),
+        regla=regla,
+        documentacion=documentacion,
+    )
+
+
+def recortar(texto, maximo):
+    """Devuelve el texto sin pasar del máximo de caracteres.
+
+    Si hay que cortar, corta al final de la última frase que cabe entera.
+    Si no cabe ninguna, corta en el máximo.
+    """
+    if len(texto) <= maximo:
+        return texto
+    fin = texto.rfind(". ", 0, maximo + 1)
+    return texto[: fin + 1] if fin > 0 else texto[:maximo]
+
+
+def empaquetar_explicacion(texto, fragmentos):
+    """Convierte la respuesta del modelo en la explicación de la alerta.
+
+    Devuelve la explicación y los archivos de documentación citados. Solo
+    vale como cita un fragmento recuperado. Una respuesta sin explicación,
+    o que no cita ningún fragmento, no se acepta.
+    """
+    datos = leer_json(texto)
+    explicacion = datos.get("explicacion")
+    if not isinstance(explicacion, str) or not explicacion.strip():
+        raise RespuestaInvalida(
+            "La respuesta del modelo no trae una explicacion."
+        )
+    # Las citas pueden venir como lista o como un solo texto, y con la
+    # carpeta delante del nombre: se toma el nombre de cada archivo.
+    citadas = datos.get("documentacion")
+    if isinstance(citadas, str):
+        citadas = [citadas]
+    if not isinstance(citadas, list):
+        citadas = []
+    citadas = [os.path.basename(str(cita).strip()) for cita in citadas]
+    conocidas = [fragmento["fuente"] for fragmento in fragmentos]
+    documentacion = []
+    for cita in citadas:
+        if cita in conocidas and cita not in documentacion:
+            documentacion.append(cita)
+    if not documentacion:
+        raise RespuestaInvalida(
+            "La explicacion del modelo no cita la documentacion."
+        )
+    return {
+        "explicacion": recortar(explicacion.strip(), MAXIMO_EXPLICACION),
+        "documentacion": documentacion,
+    }
+
+
+def asegurar_explicacion(explicacion, fragmentos, apoyo):
+    """Limpia la explicación y comprueba que se apoya en lo entregado.
+
+    Una explicación con datos sin respaldo no se muestra: en su lugar va
+    un aviso fijo, sin citas.
+    """
+    texto = seguridad.limpiar_salida(
+        explicacion["explicacion"], INTERNOS_EXPLICACION
+    )
+    # Se usan las mismas reglas que para un resumen. La explicación no
+    # propone ninguna acción.
+    problemas = fundamentacion.problemas_de_respaldo(
+        {"accion": "escalar", "resumen": texto}, fragmentos, apoyo
+    )
+    if problemas:
+        logger.warning(
+            "explicacion sin respaldo codigos=%s",
+            ",".join(codigo for codigo, _ in problemas),
+        )
+        return {"explicacion": EXPLICACION_SIN_RESPALDO, "documentacion": []}
+    return {**explicacion, "explicacion": texto}
+
+
+def explicar(alerta, modelo=None):
+    """Explica una alerta con su regla y la documentación de Suricata.
+
+    Devuelve la explicación, los archivos de documentación que cita y la
+    versión de esa documentación. Si no hay documentación que sirva para
+    la firma, lanza SinDocumentacion. Sin otro modelo, usa Gemini.
+    """
+    modelo = modelo or ModeloGemini()
+    regla, recuperados = recuperar_documentacion(alerta)
+    exigir(list[Fragmento], recuperados, "recuperar_documentacion")
+    fragmentos = sin_fragmentos_sospechosos(recuperados, "documentacion")
+    if not fragmentos:
+        raise SinDocumentacion(
+            f"No hay documentacion descargada para la firma "
+            f"{alerta['firma']}: ejecuta descargar_documentacion.py."
+        )
+    # Una regla que trae una orden para el modelo no se le envía.
+    if seguridad.detectar_inyeccion(regla):
+        raise SinDocumentacion(
+            f"La regla de la firma {alerta['firma']} trae una orden para "
+            "el modelo y no se usa."
+        )
+    visible, _ = alerta_para_el_modelo(alerta)
+    prompt = construir_prompt_explicacion(visible, regla, fragmentos)
+    texto = modelo.generar(prompt)
+    exigir(str, texto, "generar")
+    apoyo = "\n".join(
+        [datos_de(visible), regla]
+        + [fragmento["texto"] for fragmento in fragmentos]
+    )
+    explicacion = asegurar_explicacion(
+        empaquetar_explicacion(texto, fragmentos), fragmentos, apoyo
+    )
+    explicacion["version"] = str(cargar_documentacion().get("version", ""))
+    return explicacion

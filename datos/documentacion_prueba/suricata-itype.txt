@@ -1,0 +1,7 @@
+itype
+-----
+
+Test fragment written for this project. It is not the official text.
+
+The itype keyword compares the type field of an ICMP message. The
+message that a ping sends, an echo request, has type 8.

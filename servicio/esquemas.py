@@ -50,6 +50,20 @@ class Bloqueo(BaseModel):
     )
 
 
+class Explicacion(BaseModel):
+    explicacion: str = Field(
+        description="Como detecto Suricata la alerta, segun su "
+        "documentacion."
+    )
+    documentacion: list[str] = Field(
+        description="Archivos de documentacion que cita; vacia si la "
+        "explicacion no se muestra."
+    )
+    version: str = Field(
+        description="Version de Suricata de esa documentacion."
+    )
+
+
 class Alerta(BaseModel):
     id: str = Field(description="Identificador de la alerta en el servicio.")
     firma: int = Field(description="Numero de la firma que la produjo.")
@@ -68,6 +82,80 @@ class Alerta(BaseModel):
     )
     bloqueo: Bloqueo | None = Field(
         description="Bloqueo de su direccion de origen; nulo si no tiene."
+    )
+    explicacion: Explicacion | None = Field(
+        default=None,
+        description="Explicacion con la documentacion de Suricata; nula "
+        "si aun no se explica.",
+    )
+
+
+class Documentacion(BaseModel):
+    version: str = Field(
+        description="Version de Suricata descargada; vacia si no hay."
+    )
+    descargado: str = Field(
+        description="Fecha y hora de la descarga; vacia si no hay."
+    )
+    textos: list[str] = Field(
+        description="Archivos de documentacion descargados."
+    )
+    firmas: list[int] = Field(
+        description="Firmas que tienen documentacion."
+    )
+
+
+class Modo(BaseModel):
+    modo: str = Field(
+        description="Modo de decision vigente: supervisado o automatico."
+    )
+    decidido_por: str = Field(
+        description="Quien lo fijo: configuracion o persona."
+    )
+    fecha: str = Field(
+        description="Fecha y hora del cambio; vacia si viene de la "
+        "configuracion."
+    )
+
+
+class CambioDeModo(BaseModel):
+    # Los espacios del principio y del final se quitan antes de validar.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    modo: str = Field(
+        pattern=r"^(supervisado|automatico)$",
+        description="Modo de decision pedido: supervisado o automatico.",
+        examples=["automatico"],
+    )
+
+
+class Respuesta(BaseModel):
+    tipo: str = Field(
+        description="Que se decidio: bloqueo o modo."
+    )
+    fecha: str = Field(description="Fecha y hora de la decision.")
+    decidido_por: str = Field(
+        description="Quien decidio: persona o agente."
+    )
+    alerta_id: str = Field(
+        description="Alerta del bloqueo; vacia en un cambio de modo."
+    )
+    direccion: str = Field(
+        description="Direccion del bloqueo; vacia en un cambio de modo."
+    )
+    estado: str = Field(
+        description="Estado del bloqueo: aprobado o rechazado; vacio en "
+        "un cambio de modo."
+    )
+    vence_en: int = Field(
+        description="Segundos que dura el bloqueo; 0 en un cambio de modo."
+    )
+    modo: str = Field(
+        description="Modo en que se propuso el bloqueo, o modo al que se "
+        "cambio."
+    )
+    anterior: str = Field(
+        description="Modo anterior al cambio; vacio en un bloqueo."
     )
 
 

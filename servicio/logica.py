@@ -6,12 +6,18 @@ de su dirección de origen. El análisis lo hace el agente de agente.py, que
 usa la cadena de cadena.py para consultar a Gemini; aquí no hay un análisis
 de reemplazo.
 
-Hay dos modos de decisión, que se eligen con la variable de entorno
-MODO_DECISION:
+Hay dos modos de decisión:
   - supervisado (por defecto): todo bloqueo espera a que una persona lo
     apruebe o lo rechace;
   - automatico: el agente aprueba por sí mismo los bloqueos que el
     procedimiento autoriza, y los demás esperan a una persona.
+El servicio arranca en el modo de la variable de entorno MODO_DECISION. Una
+persona puede cambiarlo con el servicio en marcha: el cambio vale para las
+alertas que se analicen después y se pierde al reiniciar.
+
+Aparte del análisis, el agente explica cada alerta con la documentación de
+Suricata ya descargada. Las decisiones de bloqueo y los cambios de modo
+quedan escritos en dos archivos, y de ahí sale el registro de respuestas.
 
 Los archivos se leen cuando se necesitan, no al importar el módulo, así el
 servicio arranca aunque falte alguno. Del archivo de alertas, que crece
@@ -64,10 +70,85 @@ EJECUCIONES = 0
 # Solo una ejecución del agente a la vez.
 CANDADO = threading.Lock()
 
+# Modo de decisión que eligió una persona con el servicio en marcha, y
+# cuándo. Sin elección, el modo es el de la configuración.
+MODO = {"modo": None, "fecha": ""}
+
+# Solo un cambio de modo a la vez.
+CANDADO_MODO = threading.Lock()
+
+# Modos de decisión que existen.
+MODOS = ("supervisado", "automatico")
+
+# Explicación de cada alerta ya explicada, por identificador de alerta, y
+# alertas que el servicio ya intentó explicar por su cuenta.
+EXPLICACIONES = {}
+INTENTADAS = set()
+
+# Solo una explicación a la vez.
+CANDADO_EXPLICACION = threading.Lock()
+
+# Máximo de respuestas que entrega el registro.
+MAXIMO_RESPUESTAS = 50
+
 
 def modo_actual():
-    """Devuelve el modo de decisión; si no se pide otro, supervisado."""
-    return config.modo_decision()
+    """Devuelve el modo de decisión vigente.
+
+    Es el que eligió una persona con el servicio en marcha. Si nadie lo
+    cambió, es el de la configuración.
+    """
+    return MODO["modo"] or config.modo_decision()
+
+
+def estado_del_modo():
+    """Devuelve el modo vigente, quién lo fijó y cuándo."""
+    if MODO["modo"] is None:
+        return {
+            "modo": config.modo_decision(),
+            "decidido_por": "configuracion",
+            "fecha": "",
+        }
+    return {
+        "modo": MODO["modo"],
+        "decidido_por": "persona",
+        "fecha": MODO["fecha"],
+    }
+
+
+def ruta_modos():
+    """Archivo con una línea por cada cambio de modo.
+
+    Queda en la misma carpeta que el registro de decisiones.
+    """
+    carpeta = os.path.dirname(config.ruta_decisiones())
+    return os.path.join(carpeta, "modos.jsonl")
+
+
+def cambiar_modo(modo):
+    """Cambia el modo de decisión por pedido de una persona.
+
+    Devuelve el modo como queda. Si el modo pedido es el vigente, no
+    cambia ni anota nada.
+    """
+    with CANDADO_MODO:
+        anterior = modo_actual()
+        if modo in MODOS and modo != anterior:
+            MODO.update(modo=modo, fecha=agente.ahora())
+            cambio = {
+                "modo": modo,
+                "anterior": anterior,
+                "decidido_por": "persona",
+                "fecha": MODO["fecha"],
+            }
+            ruta = ruta_modos()
+            carpeta = os.path.dirname(ruta)
+            if carpeta:
+                os.makedirs(carpeta, exist_ok=True)
+            with open(ruta, "a", encoding="utf-8") as archivo:
+                archivo.write(json.dumps(cambio) + "\n")
+            logger.info("modo cambiado a %s por una persona", modo)
+        return estado_del_modo()
 
 
 def es_direccion(texto):
@@ -232,19 +313,137 @@ def decidir(alerta_id, decision):
 
 
 def alertas_con_estado():
-    """Devuelve las alertas, cada una con su análisis y su bloqueo."""
+    """Devuelve las alertas con su análisis, su bloqueo y su explicación."""
     alertas = listar_alertas()
     for alerta in alertas:
         estado = estado_de(alerta["id"])
         alerta["analisis"] = estado["analisis"] if estado else None
         alerta["bloqueo"] = (estado["bloqueo"] or None) if estado else None
+        alerta["explicacion"] = EXPLICACIONES.get(alerta["id"])
     return alertas
 
 
 def reiniciar():
-    """Olvida los análisis y los bloqueos hechos hasta ahora."""
+    """Olvida los análisis, los bloqueos, las explicaciones y el modo
+    elegido por una persona."""
     HILOS.clear()
     MOMENTOS.clear()
+    EXPLICACIONES.clear()
+    INTENTADAS.clear()
+    MODO.update(modo=None, fecha="")
+
+
+def explicar(alerta_id):
+    """Pide la explicación de una alerta con la documentación de Suricata.
+
+    Devuelve None si la alerta no existe. Una alerta ya explicada conserva
+    su explicación. Una explicación que no se mostró, porque traía datos
+    sin respaldo, se pide otra vez. Si no hay documentación para su firma,
+    o Gemini no responde, deja pasar la excepción de la cadena.
+    """
+    alerta = buscar_alerta(alerta_id)
+    if alerta is None:
+        return None
+    with CANDADO_EXPLICACION:
+        guardada = EXPLICACIONES.get(alerta_id)
+        # La explicación que se muestra trae al menos una cita.
+        if guardada is None or not guardada["documentacion"]:
+            guardada = cadena.explicar(alerta)
+            EXPLICACIONES[alerta_id] = guardada
+            if guardada["documentacion"]:
+                logger.info(
+                    "alerta %s explicada, firma %s",
+                    alerta_id,
+                    alerta["firma"],
+                )
+        return guardada
+
+
+def documentacion():
+    """Devuelve qué documentación de Suricata hay descargada.
+
+    Sin nada descargado, la versión y la fecha van vacías y las listas
+    también.
+    """
+    indice = cadena.cargar_documentacion()
+    textos = []
+    for texto in indice.get("textos", []):
+        if isinstance(texto, dict) and "archivo" in texto:
+            textos.append(str(texto["archivo"]))
+    firmas = []
+    for firma in indice.get("firmas", {}):
+        if str(firma).isdigit():
+            firmas.append(int(firma))
+    return {
+        "version": str(indice.get("version", "")),
+        "descargado": str(indice.get("descargado", "")),
+        "textos": textos,
+        "firmas": sorted(firmas),
+    }
+
+
+def leer_registro(ruta):
+    """Devuelve las líneas de un registro, cada una como un diccionario.
+
+    Un archivo que no existe da una lista vacía. Una línea que no es un
+    objeto JSON se salta.
+    """
+    if not os.path.exists(ruta):
+        return []
+    lineas = []
+    with open(ruta, encoding="utf-8") as archivo:
+        for linea in archivo:
+            try:
+                dato = json.loads(linea)
+            except ValueError:
+                continue
+            if isinstance(dato, dict):
+                lineas.append(dato)
+    return lineas
+
+
+def respuestas():
+    """Devuelve lo decidido, de lo más reciente a lo más antiguo.
+
+    Junta las decisiones de bloqueo, del agente o de una persona, con los
+    cambios de modo. Todas las respuestas tienen los mismos campos: los que
+    no corresponden a su tipo van vacíos.
+    """
+    filas = []
+    for decision in leer_registro(config.ruta_decisiones()):
+        filas.append(
+            {
+                "tipo": "bloqueo",
+                "fecha": str(decision.get("fecha", "")),
+                "decidido_por": str(decision.get("decidido_por", "")),
+                "alerta_id": str(decision.get("alerta_id", "")),
+                "direccion": str(decision.get("direccion", "")),
+                "estado": str(decision.get("estado", "")),
+                "vence_en": int(decision.get("vence_en") or 0),
+                "modo": str(decision.get("modo", "")),
+                "anterior": "",
+            }
+        )
+    for cambio in leer_registro(ruta_modos()):
+        filas.append(
+            {
+                "tipo": "modo",
+                "fecha": str(cambio.get("fecha", "")),
+                "decidido_por": str(cambio.get("decidido_por", "")),
+                "alerta_id": "",
+                "direccion": "",
+                "estado": "",
+                "vence_en": 0,
+                "modo": str(cambio.get("modo", "")),
+                "anterior": str(cambio.get("anterior", "")),
+            }
+        )
+    # Las fechas tienen todas el mismo formato: su orden de texto es el
+    # orden en el tiempo. Entre dos de la misma fecha va primero la que se
+    # anotó después.
+    filas.reverse()
+    filas.sort(key=lambda fila: fila["fecha"], reverse=True)
+    return filas[:MAXIMO_RESPUESTAS]
 
 
 def bloqueo_en_curso(bloqueo):
@@ -318,3 +517,39 @@ def vigilar():
                 continue
         atendidas += 1
         fallos = 0
+
+
+def explicar_pendiente():
+    """Explica una alerta ya analizada que todavía no tiene explicación.
+
+    Cada alerta se intenta una sola vez. Un fallo se anota y no se repite:
+    la explicación se puede pedir después a mano.
+    """
+    for alerta_id in list(HILOS):
+        if alerta_id in EXPLICACIONES or alerta_id in INTENTADAS:
+            continue
+        INTENTADAS.add(alerta_id)
+        try:
+            explicar(alerta_id)
+        except cadena.SinDocumentacion:
+            # Sin documentación para la firma no hay nada que explicar.
+            pass
+        except Exception as error:
+            logger.warning(
+                "explicador: fallo con la alerta %s (%s)",
+                alerta_id,
+                type(error).__name__,
+            )
+        # Una alerta por llamada.
+        return
+
+
+def explicador():
+    """Explica por su cuenta las alertas que el agente ya analizó.
+
+    Corre aparte del vigilante, para que una explicación no demore el
+    análisis ni el bloqueo de la alerta siguiente.
+    """
+    while True:
+        time.sleep(SEGUNDOS_ENTRE_REVISIONES)
+        explicar_pendiente()

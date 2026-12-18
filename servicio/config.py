@@ -65,6 +65,11 @@ def ruta_decisiones():
     return os.environ.get("RUTA_DECISIONES") or "registros/decisiones.jsonl"
 
 
+def ruta_documentacion():
+    """Carpeta con la documentación de Suricata ya descargada."""
+    return os.environ.get("RUTA_DOCUMENTACION") or "datos/documentacion"
+
+
 def vigilancia():
     """Dice si el servicio analiza por su cuenta las alertas que llegan."""
     return os.environ.get("VIGILANCIA") == "si"
