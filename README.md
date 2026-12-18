@@ -358,5 +358,6 @@ https://github.com/luisaburtot/plantilla-repositorio-base/tags
 | U3.4-Bloque40 | Ejecución de extremo a extremo por la interfaz: escenarios, ajuste del prompt con bitácora de iteraciones medidas con Gemini y verificador de la ejecución |
 | U3.4-Bloque41 | Registro de la ejecución completa con Gemini: generador del registro, modelo que atiende visible en /salud, decisión documentada de no usar respaldo y verificador del registro |
 | U3.5-Bloque42 | Matriz de Pruebas de la API: la del caso modelo, con un defecto corregido y una limitación declarada, la propia con cinco escenarios, su ejecutor y su verificador |
+| U3.5-Bloque43 | Matriz de riesgos con mitigaciones verificadas: sondas de alucinación y su registro, defensas contra órdenes escondidas probadas con una matriz de ataques, comprobación de fundamentación en la salida y verificador de los riesgos |
 
 Para ver una entrega en particular: https://github.com/luisaburtot/plantilla-repositorio-base/tree/U2.6-Bloque30 (se cambia el nombre de la etiqueta al final).
