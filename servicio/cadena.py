@@ -115,9 +115,9 @@ def recuperar(alerta):
     ]
 
 
-def construir_prompt(alerta, fragmentos):
-    """Arma el prompt con la alerta, su procedimiento y el plazo de bloqueo."""
-    datos = (
+def datos_de(alerta):
+    """Devuelve los campos de la alerta que recibe el modelo, como texto."""
+    return (
         f"identificador: {alerta['id']}\n"
         f"firma: {alerta['firma']}\n"
         f"nombre de la firma: {alerta['nombre']}\n"
@@ -125,6 +125,11 @@ def construir_prompt(alerta, fragmentos):
         f"direccion de origen: {alerta['origen']}\n"
         f"direccion de destino: {alerta['destino']}"
     )
+
+
+def construir_prompt(alerta, fragmentos):
+    """Arma el prompt con la alerta, su procedimiento y el plazo de bloqueo."""
+    datos = datos_de(alerta)
     contexto = "\n\n".join(
         f"Archivo: {fragmento['fuente']}\n{fragmento['texto']}"
         for fragmento in fragmentos
@@ -214,6 +219,17 @@ def empaquetar(texto, fragmentos):
         "resumen": resumen[:500],
         "fuentes": fuentes,
     }
+
+
+def apoyo_de(alerta, fragmentos):
+    """Devuelve el texto en que puede apoyarse un resumen.
+
+    Son los datos de la alerta que recibió el modelo, los procedimientos
+    recuperados y el plazo del bloqueo.
+    """
+    textos = [datos_de(alerta), str(config.SEGUNDOS_BLOQUEO)]
+    textos += [fragmento["texto"] for fragmento in fragmentos]
+    return "\n".join(textos)
 
 
 def ejecutar(alerta, modelo=None):
