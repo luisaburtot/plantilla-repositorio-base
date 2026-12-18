@@ -214,6 +214,15 @@ comando de apagado de la sección anterior.
   imprime el archivo con los valores de tu `.env` ya resueltos, incluida
   la clave.
 
+## Limitaciones conocidas
+
+- **La lista de alertas no se filtra por ruta de triaje.** Una petición
+  como `GET /alertas?ruta=urgente` ignora el parámetro y devuelve todas
+  las alertas, también las de ruta normal y baja. El filtro es el
+  requisito deseable RF-07 de la ficha, que no está construido.
+  Escenario MP-08 de `docs/matriz_modelo.md`, clasificado como
+  limitación.
+
 ## Verificación cruzada
 
 Otra persona revisa este despliegue siguiendo solo este README. La pauta,

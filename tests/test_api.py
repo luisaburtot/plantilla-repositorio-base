@@ -43,3 +43,12 @@ def test_caso(caso):
         f"{caso['id']}: esperado {caso['estado']} con "
         f"{caso['contiene']!r}, obtenido {estado}: {cuerpo[:80]}"
     )
+
+
+def test_las_cifras_de_ancho_completo_no_son_un_identificador():
+    # La ruta de la decisión no consulta al modelo.
+    ancho_completo = "A-\uff10\uff10\uff11"
+    comun = cliente.get("/alertas/A-001/decision")
+    assert comun.status_code != 422
+    r = cliente.get(f"/alertas/{ancho_completo}/decision")
+    assert r.status_code == 422

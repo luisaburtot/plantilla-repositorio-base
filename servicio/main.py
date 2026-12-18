@@ -54,6 +54,11 @@ app = FastAPI(
 )
 registrar(app)
 
+# Formato del identificador de una alerta: la letra A, un guion y al menos
+# tres cifras del 0 al 9. Se escribe [0-9] porque \d acepta también las
+# cifras de otros alfabetos.
+FORMATO_ID = r"^A-[0-9]{3,}$"
+
 # Errores que puede devolver un endpoint que recibe una alerta.
 ERRORES = {
     404: {
@@ -122,7 +127,7 @@ def analizar_alerta(
     alerta_id: Annotated[
         str,
         Path(
-            pattern=r"^A-\d{3,}$",
+            pattern=FORMATO_ID,
             description="Identificador con formato A-000.",
             examples=["A-001"],
         ),
@@ -146,7 +151,7 @@ def consultar_decision(
     alerta_id: Annotated[
         str,
         Path(
-            pattern=r"^A-\d{3,}$",
+            pattern=FORMATO_ID,
             description="Identificador con formato A-000.",
             examples=["A-001"],
         ),
@@ -172,7 +177,7 @@ def decidir(
     alerta_id: Annotated[
         str,
         Path(
-            pattern=r"^A-\d{3,}$",
+            pattern=FORMATO_ID,
             description="Identificador con formato A-000.",
             examples=["A-001"],
         ),
