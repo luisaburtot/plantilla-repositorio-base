@@ -13,7 +13,9 @@ Hay dos modos de decisión:
     procedimiento autoriza, y los demás esperan a una persona.
 El servicio arranca en el modo de la variable de entorno MODO_DECISION. Una
 persona puede cambiarlo con el servicio en marcha: el cambio vale para las
-alertas que se analicen después y se pierde al reiniciar.
+alertas que se analicen después y se pierde al reiniciar. Al pasar a
+automático, el agente retoma además los bloqueos que estaban pendientes y
+que su procedimiento autoriza.
 
 Aparte del análisis, el agente explica cada alerta con la documentación de
 Suricata ya descargada. Las decisiones de bloqueo y los cambios de modo
@@ -91,6 +93,10 @@ CANDADO_EXPLICACION = threading.Lock()
 # Máximo de respuestas que entrega el registro.
 MAXIMO_RESPUESTAS = 50
 
+# Alertas que el vigilante no analizó por ser iguales a otra que el agente
+# ya había atendido: el id de cada una con el id de esa otra.
+OMITIDAS = {}
+
 
 def modo_actual():
     """Devuelve el modo de decisión vigente.
@@ -129,11 +135,13 @@ def cambiar_modo(modo):
     """Cambia el modo de decisión por pedido de una persona.
 
     Devuelve el modo como queda. Si el modo pedido es el vigente, no
-    cambia ni anota nada.
+    cambia ni anota nada. Al pasar a automático, el agente retoma los
+    bloqueos pendientes que su procedimiento autoriza.
     """
     with CANDADO_MODO:
         anterior = modo_actual()
-        if modo in MODOS and modo != anterior:
+        cambia = modo in MODOS and modo != anterior
+        if cambia:
             MODO.update(modo=modo, fecha=agente.ahora())
             cambio = {
                 "modo": modo,
@@ -148,7 +156,10 @@ def cambiar_modo(modo):
             with open(ruta, "a", encoding="utf-8") as archivo:
                 archivo.write(json.dumps(cambio) + "\n")
             logger.info("modo cambiado a %s por una persona", modo)
-        return estado_del_modo()
+        estado = estado_del_modo()
+    if cambia and modo == "automatico":
+        retomar_pendientes()
+    return estado
 
 
 def es_direccion(texto):
@@ -312,14 +323,51 @@ def decidir(alerta_id, decision):
         return bloqueo
 
 
+def retomar_pendientes():
+    """Entrega al agente los bloqueos pendientes que puede aprobar solo.
+
+    Se usa cuando el modo pasa a automático. El agente aprueba los
+    bloqueos cuyo procedimiento autoriza el bloqueo sin esperar a una
+    persona; los demás siguen pendientes. Devuelve los identificadores de
+    las alertas cuyo bloqueo aprobó.
+    """
+    aprobados = []
+    with CANDADO:
+        for alerta_id in list(HILOS):
+            # Si mientras tanto el modo volvió a supervisado, no sigue.
+            if modo_actual() != "automatico":
+                break
+            estado = estado_de(alerta_id)
+            bloqueo = estado["bloqueo"]
+            if not bloqueo or bloqueo["estado"] != "pendiente":
+                continue
+            if not estado["procedimiento"].get("automatico"):
+                continue
+            # El agente sigue desde el punto donde se detuvo.
+            agente.agente.invoke(
+                Command(resume=agente.RETOMAR), HILOS[alerta_id]
+            )
+            aprobados.append(alerta_id)
+            logger.info(
+                "bloqueo de %s aprobado por el agente al pasar a automatico",
+                alerta_id,
+            )
+    return aprobados
+
+
 def alertas_con_estado():
-    """Devuelve las alertas con su análisis, su bloqueo y su explicación."""
+    """Devuelve las alertas con su análisis, su bloqueo y su explicación.
+
+    Una alerta que el vigilante no analizó, por ser igual a otra ya
+    atendida, lleva el identificador de esa otra.
+    """
     alertas = listar_alertas()
     for alerta in alertas:
         estado = estado_de(alerta["id"])
         alerta["analisis"] = estado["analisis"] if estado else None
         alerta["bloqueo"] = (estado["bloqueo"] or None) if estado else None
         alerta["explicacion"] = EXPLICACIONES.get(alerta["id"])
+        alerta["igual_a"] = None if estado else OMITIDAS.get(alerta["id"])
     return alertas
 
 
@@ -330,6 +378,7 @@ def reiniciar():
     MOMENTOS.clear()
     EXPLICACIONES.clear()
     INTENTADAS.clear()
+    OMITIDAS.clear()
     MODO.update(modo=None, fecha="")
 
 
@@ -410,20 +459,6 @@ def respuestas():
     no corresponden a su tipo van vacíos.
     """
     filas = []
-    for decision in leer_registro(config.ruta_decisiones()):
-        filas.append(
-            {
-                "tipo": "bloqueo",
-                "fecha": str(decision.get("fecha", "")),
-                "decidido_por": str(decision.get("decidido_por", "")),
-                "alerta_id": str(decision.get("alerta_id", "")),
-                "direccion": str(decision.get("direccion", "")),
-                "estado": str(decision.get("estado", "")),
-                "vence_en": int(decision.get("vence_en") or 0),
-                "modo": str(decision.get("modo", "")),
-                "anterior": "",
-            }
-        )
     for cambio in leer_registro(ruta_modos()):
         filas.append(
             {
@@ -438,9 +473,25 @@ def respuestas():
                 "anterior": str(cambio.get("anterior", "")),
             }
         )
+    for decision in leer_registro(config.ruta_decisiones()):
+        filas.append(
+            {
+                "tipo": "bloqueo",
+                "fecha": str(decision.get("fecha", "")),
+                "decidido_por": str(decision.get("decidido_por", "")),
+                "alerta_id": str(decision.get("alerta_id", "")),
+                "direccion": str(decision.get("direccion", "")),
+                "estado": str(decision.get("estado", "")),
+                "vence_en": int(decision.get("vence_en") or 0),
+                "modo": str(decision.get("modo", "")),
+                "anterior": "",
+            }
+        )
     # Las fechas tienen todas el mismo formato: su orden de texto es el
     # orden en el tiempo. Entre dos de la misma fecha va primero la que se
-    # anotó después.
+    # anotó después. Si una es un cambio de modo y la otra un bloqueo, va
+    # primero el bloqueo: al pasar a automático, el agente aprueba los
+    # bloqueos pendientes después de anotar el cambio.
     filas.reverse()
     filas.sort(key=lambda fila: fila["fecha"], reverse=True)
     return filas[:MAXIMO_RESPUESTAS]
@@ -460,12 +511,13 @@ def bloqueo_en_curso(bloqueo):
     return False
 
 
-def ya_atendida(alerta):
-    """Dice si hay una alerta igual que el agente acaba de atender.
+def igual_atendida(alerta):
+    """Devuelve el id de una alerta igual que el agente acaba de atender.
 
     Dos alertas son iguales si tienen la misma firma y el mismo origen. La
     anterior cuenta mientras su bloqueo esté pendiente o vigente, y también
-    durante los segundos que siguen a su análisis.
+    durante los segundos que siguen a su análisis. Si no hay ninguna,
+    devuelve None.
     """
     for alerta_id in list(HILOS):
         estado = estado_de(alerta_id)
@@ -475,18 +527,30 @@ def ya_atendida(alerta):
         if anterior["origen"] != alerta["origen"]:
             continue
         if bloqueo_en_curso(estado["bloqueo"] or None):
-            return True
+            return alerta_id
         if time.time() - MOMENTOS[alerta_id] < SEGUNDOS_ENTRE_IGUALES:
-            return True
-    return False
+            return alerta_id
+    return None
+
+
+def atender(alerta):
+    """Entrega al agente una alerta nueva.
+
+    No entrega una alerta igual a otra que el agente acaba de atender:
+    anota a cuál es igual.
+    """
+    igual = igual_atendida(alerta)
+    if igual is None:
+        analizar(alerta["id"])
+    else:
+        OMITIDAS[alerta["id"]] = igual
 
 
 def vigilar():
     """Analiza por su cuenta las alertas que llegan con el servicio en marcha.
 
-    Revisa el archivo de alertas cada pocos segundos y entrega al agente,
-    de a una, las alertas nuevas. No entrega una alerta igual a otra que el
-    agente acaba de atender.
+    Revisa el archivo de alertas cada pocos segundos y atiende, de a una,
+    las alertas nuevas.
     """
     # Las alertas que ya estaban al arrancar no se analizan solas.
     atendidas = len(listar_alertas())
@@ -498,9 +562,7 @@ def vigilar():
             alertas = listar_alertas()
             if len(alertas) <= atendidas:
                 continue
-            alerta = alertas[atendidas]
-            if not ya_atendida(alerta):
-                analizar(alerta["id"])
+            atender(alertas[atendidas])
         except Exception as error:
             # Un fallo no detiene al vigilante. La alerta se intenta de
             # nuevo más tarde, hasta agotar los intentos.

@@ -8,7 +8,8 @@ El trabajo se reparte en un grafo de LangGraph con cinco pasos:
   proponer   -> si la acción es bloquear, se anota el bloqueo como pendiente;
   supervisar -> el agente aprueba el bloqueo si el modo y el procedimiento
                 se lo permiten; si no, el grafo se detiene con interrupt()
-                hasta que una persona aprueba o rechaza;
+                hasta que una persona aprueba o rechaza, o hasta que el modo
+                pasa a automático y el agente lo retoma;
   registrar  -> la decisión queda escrita en el registro de decisiones.
 """
 import json
@@ -24,6 +25,10 @@ from servicio import cadena, config
 
 # Estado en que queda un bloqueo según lo que decide la persona.
 ESTADOS = {"aprobar": "aprobado", "rechazar": "rechazado"}
+
+# Aviso con que el agente retoma un bloqueo pendiente cuando el modo pasa a
+# automático. No es una decisión de una persona.
+RETOMAR = "retomar"
 
 # Propuesta de la cadena para cada alerta ya analizada. El modelo se
 # consulta una sola vez por alerta.
@@ -99,6 +104,26 @@ def proponer(estado: Estado):
     }
 
 
+def decidir_pendiente(decision, autorizado):
+    """Devuelve cómo queda un bloqueo pendiente con lo que llegó.
+
+    Con la decisión de una persona, queda aprobado o rechazado por ella. Con
+    el aviso de que el modo pasó a automático, lo aprueba el agente, y solo
+    si el procedimiento autoriza el bloqueo sin esperar a una persona.
+    """
+    if decision == RETOMAR:
+        if not autorizado:
+            raise ValueError(
+                "El procedimiento no autoriza el bloqueo automatico."
+            )
+        return {
+            "estado": "aprobado",
+            "modo": "automatico",
+            "decidido_por": "agente",
+        }
+    return {"estado": ESTADOS[decision], "decidido_por": "persona"}
+
+
 def supervisar(estado: Estado):
     """Decide el bloqueo: el agente si puede y, si no, una persona."""
     if not estado["bloqueo"]:
@@ -112,7 +137,8 @@ def supervisar(estado: Estado):
         bloqueo["decidido_por"] = "agente"
     else:
         # El grafo se detiene aquí. Sigue cuando llega la decisión de una
-        # persona: "aprobar" o "rechazar".
+        # persona, "aprobar" o "rechazar", o el aviso de que el modo pasó
+        # a automático.
         decision = interrupt(
             {
                 "motivo": "aprobar el bloqueo de una direccion",
@@ -120,8 +146,7 @@ def supervisar(estado: Estado):
                 "direccion": bloqueo["direccion"],
             }
         )
-        bloqueo["estado"] = ESTADOS[decision]
-        bloqueo["decidido_por"] = "persona"
+        bloqueo.update(decidir_pendiente(decision, autorizado))
     bloqueo["fecha"] = ahora()
     return {"bloqueo": bloqueo}
 

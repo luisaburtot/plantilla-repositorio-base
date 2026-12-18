@@ -88,6 +88,11 @@ class Alerta(BaseModel):
         description="Explicacion con la documentacion de Suricata; nula "
         "si aun no se explica.",
     )
+    igual_a: str | None = Field(
+        default=None,
+        description="Alerta igual que el agente ya habia atendido, por lo "
+        "que esta no se analizo sola; nulo en las demas.",
+    )
 
 
 class Documentacion(BaseModel):

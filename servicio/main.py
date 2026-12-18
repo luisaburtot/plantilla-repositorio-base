@@ -265,7 +265,11 @@ def consultar_modo():
     responses={422: ERRORES[422]},
 )
 def cambiar_modo(cambio: CambioDeModo):
-    """Cambia el modo para las alertas que se analicen desde ahora."""
+    """Cambia el modo para las alertas que se analicen desde ahora.
+
+    Al pasar a automatico, el agente aprueba ademas los bloqueos pendientes
+    que su procedimiento autoriza. Los demas siguen esperando a una persona.
+    """
     return logica.cambiar_modo(cambio.modo)
 
 

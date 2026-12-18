@@ -1,6 +1,6 @@
 """Pruebas parciales del modo de decisión en marcha, del registro de
-respuestas y de las explicaciones que lleva el servicio
-(servicio/logica.py).
+respuestas, de las alertas iguales y de las explicaciones que lleva el
+servicio (servicio/logica.py).
 
 Los registros se escriben en una carpeta temporal y el modelo lo reemplaza
 uno escrito en la prueba. No consultan a Gemini.
@@ -9,9 +9,26 @@ import json
 
 import pytest
 
-from servicio import cadena, logica
+from servicio import agente, cadena, logica
 
 PRUEBA = "datos/documentacion_prueba"
+
+# Lo que propondría la cadena para una alerta de cada firma con
+# procedimiento: A-001 es de la firma de P-01 y A-005 de la de P-02.
+PROPUESTAS = {
+    "A-001": {
+        "gravedad": "alta",
+        "accion": "bloquear",
+        "resumen": "Acceso al panel.",
+        "fuentes": ["P-01.md"],
+    },
+    "A-005": {
+        "gravedad": "baja",
+        "accion": "bloquear",
+        "resumen": "Sondeo con ping.",
+        "fuentes": ["P-02.md"],
+    },
+}
 
 
 @pytest.fixture
@@ -24,6 +41,12 @@ def limpio(monkeypatch, tmp_path):
     logica.reiniciar()
     yield ruta
     logica.reiniciar()
+
+
+@pytest.fixture
+def con_propuestas(monkeypatch):
+    """Deja al agente con la propuesta de cada alerta, sin el modelo."""
+    monkeypatch.setattr(agente, "PROPUESTAS", dict(PROPUESTAS))
 
 
 def lineas(ruta):
@@ -82,6 +105,117 @@ def test_reiniciar_vuelve_al_modo_de_la_configuracion(limpio):
     logica.reiniciar()
     assert logica.estado_del_modo()["decidido_por"] == "configuracion"
     assert logica.modo_actual() == "supervisado"
+
+
+def test_al_pasar_a_automatico_el_agente_aprueba_lo_pendiente_autorizado(
+    limpio, con_propuestas
+):
+    logica.analizar("A-001")
+    assert logica.consultar_bloqueo("A-001")["estado"] == "pendiente"
+    logica.cambiar_modo("automatico")
+    bloqueo = logica.consultar_bloqueo("A-001")
+    assert bloqueo["estado"] == "aprobado"
+    assert bloqueo["decidido_por"] == "agente"
+    assert bloqueo["modo"] == "automatico"
+    assert bloqueo["fecha"]
+    # La decisión queda en el registro, como cualquier otra.
+    assert lineas(limpio) == [bloqueo]
+
+
+def test_al_pasar_a_automatico_sigue_pendiente_lo_que_pide_una_persona(
+    limpio, con_propuestas
+):
+    logica.analizar("A-005")
+    logica.cambiar_modo("automatico")
+    assert logica.consultar_bloqueo("A-005")["estado"] == "pendiente"
+    assert not limpio.exists()
+    # La persona todavía puede decidirlo.
+    bloqueo = logica.decidir("A-005", "aprobar")
+    assert bloqueo["estado"] == "aprobado"
+    assert bloqueo["decidido_por"] == "persona"
+
+
+def test_al_pasar_a_automatico_no_cambia_lo_que_ya_se_decidio(
+    limpio, con_propuestas
+):
+    logica.analizar("A-001")
+    rechazado = logica.decidir("A-001", "rechazar")
+    logica.cambiar_modo("automatico")
+    assert logica.consultar_bloqueo("A-001") == rechazado
+    assert lineas(limpio) == [rechazado]
+
+
+def test_volver_a_supervisado_no_decide_ningun_pendiente(
+    limpio, con_propuestas
+):
+    logica.cambiar_modo("automatico")
+    # En automático, el bloqueo que el procedimiento reserva a una persona
+    # queda pendiente.
+    logica.analizar("A-005")
+    logica.cambiar_modo("supervisado")
+    assert logica.consultar_bloqueo("A-005")["estado"] == "pendiente"
+    assert not limpio.exists()
+
+
+def test_el_bloqueo_retomado_va_en_las_respuestas_despues_del_cambio(
+    limpio, con_propuestas, monkeypatch
+):
+    monkeypatch.setattr(
+        logica.agente, "ahora", lambda: "2026-01-01T12:00:00+00:00"
+    )
+    logica.analizar("A-001")
+    logica.cambiar_modo("automatico")
+    respuestas = logica.respuestas()
+    # La más reciente va primero: el bloqueo que aprobó el agente.
+    assert [r["tipo"] for r in respuestas] == ["bloqueo", "modo"]
+    assert respuestas[0]["alerta_id"] == "A-001"
+    assert respuestas[0]["decidido_por"] == "agente"
+
+
+def test_una_alerta_igual_a_otra_pendiente_no_se_analiza(
+    limpio, con_propuestas
+):
+    logica.analizar("A-001")
+    # A-002 tiene la misma firma y el mismo origen que A-001.
+    logica.atender(logica.buscar_alerta("A-002"))
+    assert logica.estado_de("A-002") is None
+    alertas = {a["id"]: a for a in logica.alertas_con_estado()}
+    assert alertas["A-002"]["igual_a"] == "A-001"
+    assert alertas["A-001"]["igual_a"] is None
+    assert alertas["A-003"]["igual_a"] is None
+
+
+def test_una_alerta_de_otra_firma_si_se_analiza(limpio, con_propuestas):
+    logica.analizar("A-001")
+    logica.atender(logica.buscar_alerta("A-005"))
+    assert logica.estado_de("A-005")["analisis"]["accion"] == "bloquear"
+    assert logica.OMITIDAS == {}
+
+
+def test_una_alerta_igual_analizada_a_mano_ya_no_dice_a_cual_es_igual(
+    limpio, monkeypatch
+):
+    propuestas = dict(PROPUESTAS, **{"A-002": PROPUESTAS["A-001"]})
+    monkeypatch.setattr(agente, "PROPUESTAS", propuestas)
+    logica.analizar("A-001")
+    logica.atender(logica.buscar_alerta("A-002"))
+    logica.analizar("A-002")
+    alertas = {a["id"]: a for a in logica.alertas_con_estado()}
+    assert alertas["A-002"]["analisis"] is not None
+    assert alertas["A-002"]["igual_a"] is None
+
+
+def test_pasado_el_plazo_y_sin_bloqueo_en_curso_la_igual_se_analiza(
+    limpio, monkeypatch
+):
+    propuestas = dict(PROPUESTAS, **{"A-002": PROPUESTAS["A-001"]})
+    monkeypatch.setattr(agente, "PROPUESTAS", propuestas)
+    logica.analizar("A-001")
+    logica.decidir("A-001", "rechazar")
+    # El análisis de A-001 quedó atrás en el tiempo.
+    logica.MOMENTOS["A-001"] -= logica.SEGUNDOS_ENTRE_IGUALES + 1
+    logica.atender(logica.buscar_alerta("A-002"))
+    assert logica.estado_de("A-002")["bloqueo"]["estado"] == "pendiente"
 
 
 def test_sin_registros_no_hay_respuestas(limpio):

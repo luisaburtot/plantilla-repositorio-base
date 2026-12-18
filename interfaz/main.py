@@ -193,8 +193,9 @@ async function decidir(id, decision) {
 // una confirmación.
 async function cambiarModo(modo) {
   if (modo === "automatico" && !confirm(
-      "¿Dejar que el agente decida? Desde ahora aplicará por su cuenta " +
-      "los bloqueos que el procedimiento autoriza.")) return;
+      "¿Dejar que el agente decida? Aplicará por su cuenta los bloqueos " +
+      "que el procedimiento autoriza, también los que ya esperan tu " +
+      "decisión.")) return;
   const r = await fetch("/modo?modo=" + modo, {method: "POST"});
   const datos = await r.json();
   avisar(r.ok ? "" : datos.mensaje);
@@ -224,8 +225,9 @@ function opcionDeModo(modo, vigente, titulo, detalle, cambio) {
 function dibujarModo(modo) {
   document.getElementById("opciones").replaceChildren(
     opcionDeModo("automatico", modo.modo, "El agente (automático)",
-      "Aplica por su cuenta los bloqueos que el procedimiento autoriza. " +
-      "Los demás esperan a una persona.", "Dejar que decida el agente"),
+      "Aplica por su cuenta los bloqueos que el procedimiento autoriza, " +
+      "también los que ya esperaban. Los demás esperan a una persona.",
+      "Dejar que decida el agente"),
     opcionDeModo("supervisado", modo.modo, "Una persona (supervisado)",
       "El agente analiza y propone. Ningún bloqueo se aplica hasta que " +
       "alguien lo apruebe.", "Desactivar el agente y decidir yo"));
@@ -235,8 +237,9 @@ function dibujarModo(modo) {
             horaDe(new Date(modo.fecha).getTime()) + "; lo cambió una persona.";
   }
   document.getElementById("nota-modo").textContent = desde +
-    " El cambio vale para las alertas que lleguen desde ahora: los bloqueos " +
-    "que ya estaban pendientes siguen esperando a una persona.";
+    " Al pasar a automático, el agente aplica también los bloqueos " +
+    "pendientes que su procedimiento autoriza; los demás siguen esperando " +
+    "a una persona.";
 }
 
 // Devuelve las marcas de gravedad y de acción de un análisis.
@@ -280,8 +283,8 @@ function bloqueExplicacion(alerta, doc) {
 }
 
 // Dibuja un bloqueo que espera la decisión de una persona, con sus dos
-// opciones.
-function cajaDeEspera(alerta, doc) {
+// opciones. modo es el modo de decisión vigente.
+function cajaDeEspera(alerta, doc, modo) {
   const a = alerta.analisis, b = alerta.bloqueo;
   const caja = crear("div", undefined, "espera");
   caja.append(crear("strong", alerta.id));
@@ -292,9 +295,11 @@ function cajaDeEspera(alerta, doc) {
   m.append(crear("span", "pendiente", "marca pendiente"));
   caja.append(m);
   caja.append(crear("div", a.resumen));
-  const motivo = b.modo === "automatico"
+  // En automático solo queda pendiente lo que el procedimiento reserva
+  // para una persona.
+  const motivo = modo === "automatico"
     ? "su procedimiento no autoriza el bloqueo automático."
-    : "el modo era supervisado.";
+    : "el modo es supervisado.";
   caja.append(crear("div", "Fuentes: " + fuentesDe(a) +
                     ". Espera a una persona porque " + motivo, "nota"));
   const explicacion = bloqueExplicacion(alerta, doc);
@@ -308,14 +313,14 @@ function cajaDeEspera(alerta, doc) {
 }
 
 // Dibuja los bloqueos que esperan una decisión.
-function dibujarEsperan(alertas, doc) {
+function dibujarEsperan(alertas, doc, modo) {
   const pendientes = alertas.filter(
     (a) => a.bloqueo && a.bloqueo.estado === "pendiente").reverse();
   document.getElementById("titulo-esperan").textContent =
     "Esperan tu decisión: " + pendientes.length;
   const lugar = document.getElementById("esperan");
   lugar.replaceChildren();
-  for (const alerta of pendientes) lugar.append(cajaDeEspera(alerta, doc));
+  for (const alerta of pendientes) lugar.append(cajaDeEspera(alerta, doc, modo));
   if (pendientes.length === 0) {
     lugar.append(crear("p", "No hay bloqueos pendientes.", "nota"));
   }
@@ -369,6 +374,10 @@ function celdaAnalisis(alerta, doc) {
       if (explicacion) td.append(explicacion);
     }
   } else {
+    if (alerta.igual_a) {
+      td.append(crear("div", "Igual a " + alerta.igual_a + ", que el agente " +
+                      "ya había atendido: no la analizó de nuevo.", "nota"));
+    }
     td.append(boton("Analizar", () => analizar(alerta.id)));
   }
   return td;
@@ -442,11 +451,12 @@ async function actualizar() {
       : "Documentación: sin descargar";
     document.getElementById("estado").replaceChildren(
       crear("span", modelo), crear("span", documentacion));
-    dibujarModo(await (await fetch("/modo")).json());
+    const modo = await (await fetch("/modo")).json();
+    dibujarModo(modo);
     const r = await fetch("/alertas");
     const alertas = await r.json();
     if (!r.ok) { avisar(alertas.mensaje); return; }
-    dibujarEsperan(alertas, doc);
+    dibujarEsperan(alertas, doc, modo.modo);
     dibujarAlertas(alertas, doc);
     dibujarRespuestas(await (await fetch("/respuestas")).json());
   } catch (error) {

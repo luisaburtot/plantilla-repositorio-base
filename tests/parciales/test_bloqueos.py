@@ -4,6 +4,8 @@
 Cada prueba llama a un paso del agente con un estado escrito a mano, sin
 ejecutar el grafo y sin consultar al modelo.
 """
+import pytest
+
 from servicio import agente, logica
 
 ALERTA = {"id": "A-001", "origen": "172.31.250.10"}
@@ -90,6 +92,30 @@ def test_en_automatico_y_con_permiso_aprueba_el_agente():
     assert bloqueo["estado"] == "aprobado"
     assert bloqueo["decidido_por"] == "agente"
     assert bloqueo["fecha"]
+
+
+def test_la_decision_de_una_persona_deja_su_nombre_y_no_cambia_el_modo():
+    assert agente.decidir_pendiente("aprobar", False) == {
+        "estado": "aprobado",
+        "decidido_por": "persona",
+    }
+    assert agente.decidir_pendiente("rechazar", True) == {
+        "estado": "rechazado",
+        "decidido_por": "persona",
+    }
+
+
+def test_al_pasar_a_automatico_el_agente_aprueba_el_pendiente_con_permiso():
+    assert agente.decidir_pendiente(agente.RETOMAR, True) == {
+        "estado": "aprobado",
+        "modo": "automatico",
+        "decidido_por": "agente",
+    }
+
+
+def test_al_pasar_a_automatico_el_agente_no_aprueba_sin_permiso():
+    with pytest.raises(ValueError):
+        agente.decidir_pendiente(agente.RETOMAR, False)
 
 
 def test_contrato_el_bloqueo_tiene_sus_campos_y_sus_tipos():

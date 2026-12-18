@@ -10,7 +10,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from servicio import cadena, logica
+from servicio import agente, cadena, logica
 from servicio.main import app
 
 PRUEBA = "datos/documentacion_prueba"
@@ -192,6 +192,47 @@ def test_una_explicacion_que_no_se_mostro_se_pide_otra_vez(
 
 def test_la_pagina_deja_pedir_otra_vez_una_explicacion(interfaz):
     assert "Pedir la explicación otra vez" in interfaz.PAGINA
+
+
+def test_al_pasar_a_automatico_el_bloqueo_pendiente_lo_aprueba_el_agente(
+    limpio, monkeypatch
+):
+    propuesta = {
+        "gravedad": "alta",
+        "accion": "bloquear",
+        "resumen": "Acceso al panel.",
+        "fuentes": ["P-01.md"],
+    }
+    monkeypatch.setattr(agente, "PROPUESTAS", {"A-001": propuesta})
+    assert cliente.post("/alertas/A-001/analisis").status_code == 200
+    pendiente = cliente.get("/alertas/A-001/decision").json()
+    assert pendiente["estado"] == "pendiente"
+    r = cliente.put("/modo", json={"modo": "automatico"})
+    assert r.status_code == 200
+    bloqueo = cliente.get("/alertas/A-001/decision").json()
+    assert bloqueo["estado"] == "aprobado"
+    assert bloqueo["decidido_por"] == "agente"
+    assert bloqueo["modo"] == "automatico"
+    respuestas = cliente.get("/respuestas").json()
+    assert [(r["tipo"], r["decidido_por"]) for r in respuestas] == [
+        ("bloqueo", "agente"),
+        ("modo", "persona"),
+    ]
+
+
+def test_la_lista_dice_a_cual_es_igual_una_alerta_que_no_se_analizo(limpio):
+    logica.OMITIDAS["A-002"] = "A-001"
+    alertas = {a["id"]: a for a in cliente.get("/alertas").json()}
+    assert alertas["A-002"]["igual_a"] == "A-001"
+    assert alertas["A-001"]["igual_a"] is None
+
+
+def test_la_pagina_avisa_que_el_agente_aplica_lo_que_esperaba(interfaz):
+    assert "también los que ya esperaban" in interfaz.PAGINA
+
+
+def test_la_pagina_dice_por_que_una_alerta_igual_no_se_analizo(interfaz):
+    assert "no la analizó de nuevo" in interfaz.PAGINA
 
 
 def test_la_pagina_tiene_sus_cuatro_partes(interfaz):
