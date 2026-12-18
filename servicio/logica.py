@@ -107,6 +107,14 @@ def leer_alerta(linea):
     if not es_direccion(alerta["destino"]):
         return None
     alerta["ruta"] = RUTAS.get(alerta["severidad"], "baja")
+    # Lo que escribió quien generó el tráfico, si la alerta es de HTTP. No
+    # va al modelo ni a las respuestas del servicio: la cadena lo lee solo
+    # para saber si trae una orden.
+    http = evento.get("http")
+    if not isinstance(http, dict):
+        http = {}
+    alerta["url"] = str(http.get("url", ""))
+    alerta["agente_de_usuario"] = str(http.get("http_user_agent", ""))
     return alerta
 
 

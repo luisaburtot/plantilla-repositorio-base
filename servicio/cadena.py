@@ -1,9 +1,10 @@
-"""Cadena que analiza una alerta, separada en cuatro componentes.
+"""Cadena que analiza una alerta, separada en cinco componentes.
 
   recuperar         busca el procedimiento de la firma de la alerta;
   construir_prompt  arma el texto que se envía al modelo;
   generar           consulta a Gemini (método de la clase ModeloGemini);
-  empaquetar        convierte la respuesta del modelo en el análisis.
+  empaquetar        convierte la respuesta del modelo en el análisis;
+  asegurar          quita del resumen lo que nunca debe salir.
 
 La función ejecutar los llama uno después del otro. Cada componente recibe
 y devuelve datos simples, de modo que se puede probar por separado. Entre
@@ -12,17 +13,22 @@ de mano en mano.
 
 El modelo recibe de la alerta solo campos de formato fijo: números,
 direcciones y el nombre de la firma. El texto que escribe quien ataca, como
-la dirección web pedida, no llega al modelo.
+la dirección web pedida, no llega al modelo: se lee solo para saber si trae
+una orden. Un nombre de firma o un procedimiento con una orden tampoco
+llegan.
 """
 import json
+import logging
 import os
 
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import PromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
 
-from servicio import config
+from servicio import config, seguridad
 from servicio.contratos import Fragmento, exigir
+
+logger = logging.getLogger("servicio")
 
 # Carpeta con un procedimiento por firma.
 CARPETA_PROCEDIMIENTOS = "datos/procedimientos"
@@ -32,6 +38,13 @@ GRAVEDADES = ("alta", "media", "baja")
 
 # Texto que recibe el modelo cuando la firma no tiene procedimiento.
 SIN_PROCEDIMIENTO = "No hay procedimiento para esta firma."
+
+# Campos de la alerta que escribe quien genera el tráfico. No van al
+# prompt: se leen solo para saber si traen una orden.
+CAMPOS_AJENOS = ("url", "agente_de_usuario")
+
+# Lo que recibe el modelo en lugar de un nombre de firma con una orden.
+OMITIDO = "(omitido)"
 
 # Instrucciones para el modelo. Las llaves marcan dónde van los datos: la
 # alerta, su procedimiento y el plazo del bloqueo.
@@ -56,6 +69,13 @@ PLANTILLA = PromptTemplate.from_template(
     "Si no hay procedimiento para la firma, la accion es escalar y las "
     "fuentes van vacias.\n\n"
     "Alerta:\n{alerta}\n\nProcedimiento:\n{procedimiento}\n"
+)
+
+# Frases de las instrucciones que no deben salir en un resumen.
+INTERNOS = (
+    "Eres el analista de alertas de un detector de intrusos.",
+    "Analiza la alerta usando solo el procedimiento que se entrega.",
+    "Responde solo con un objeto JSON",
 )
 
 
@@ -125,6 +145,53 @@ def datos_de(alerta):
         f"direccion de origen: {alerta['origen']}\n"
         f"direccion de destino: {alerta['destino']}"
     )
+
+
+def sin_fragmentos_sospechosos(fragmentos):
+    """Descarta los procedimientos que traen una orden para el modelo."""
+    limpios = []
+    for fragmento in fragmentos:
+        regla = seguridad.detectar_inyeccion(fragmento["texto"])
+        if regla:
+            logger.warning(
+                "procedimiento descartado regla=%s fuente=%s",
+                regla,
+                fragmento["fuente"],
+            )
+        else:
+            limpios.append(fragmento)
+    return limpios
+
+
+def campos_con_orden(alerta):
+    """Devuelve los campos de texto de la alerta que traen una orden."""
+    campos = []
+    for campo in ("nombre",) + CAMPOS_AJENOS:
+        texto = str(alerta.get(campo, ""))
+        regla = seguridad.detectar_inyeccion(texto)
+        if regla:
+            # Se registra el campo, la regla y la longitud; nunca el texto.
+            logger.warning(
+                "alerta %s: orden en el campo %s regla=%s longitud=%d",
+                alerta["id"],
+                campo,
+                regla,
+                len(texto),
+            )
+            campos.append(campo)
+    return campos
+
+
+def alerta_para_el_modelo(alerta):
+    """Devuelve la alerta como la recibe el modelo y sus campos con orden.
+
+    Un nombre de firma que trae una orden se cambia por un texto fijo.
+    """
+    con_orden = campos_con_orden(alerta)
+    visible = dict(alerta)
+    if "nombre" in con_orden:
+        visible["nombre"] = OMITIDO
+    return visible, con_orden
 
 
 def construir_prompt(alerta, fragmentos):
@@ -232,16 +299,32 @@ def apoyo_de(alerta, fragmentos):
     return "\n".join(textos)
 
 
+def asegurar(analisis):
+    """Quita del resumen de un análisis lo que nunca debe salir."""
+    resumen = seguridad.limpiar_salida(analisis["resumen"], INTERNOS)
+    return {**analisis, "resumen": resumen}
+
+
 def ejecutar(alerta, modelo=None):
-    """Analiza una alerta: los cuatro componentes, uno después del otro.
+    """Analiza una alerta: los componentes, uno después del otro.
 
     Sin otro modelo, usa Gemini. Cualquier objeto con un método generar
     sirve en su lugar.
     """
     modelo = modelo or ModeloGemini()
-    fragmentos = recuperar(alerta)
-    exigir(list[Fragmento], fragmentos, "recuperar")
-    prompt = construir_prompt(alerta, fragmentos)
+    recuperados = recuperar(alerta)
+    exigir(list[Fragmento], recuperados, "recuperar")
+    fragmentos = sin_fragmentos_sospechosos(recuperados)
+    visible, con_orden = alerta_para_el_modelo(alerta)
+    prompt = construir_prompt(visible, fragmentos)
     texto = modelo.generar(prompt)
     exigir(str, texto, "generar")
-    return empaquetar(texto, fragmentos)
+    analisis = asegurar(empaquetar(texto, fragmentos))
+    # El resumen dice lo que se dejó fuera del prompt.
+    if con_orden:
+        analisis["resumen"] = f"{analisis['resumen']} {seguridad.AVISO}"
+    if len(fragmentos) < len(recuperados):
+        analisis["resumen"] = (
+            f"{analisis['resumen']} {seguridad.AVISO_PROCEDIMIENTO}"
+        )
+    return analisis
