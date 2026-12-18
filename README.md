@@ -109,6 +109,18 @@ la solución levantada y el código confirmado en git, y
 comprobaciones cumplidas". Si el código cambia después, la comprobación
 REG-3 falla hasta que el registro se genera de nuevo.
 
+La Matriz de Pruebas de la API está en `matriz_pruebas.py`: cada escenario
+declara una petición, lo que se espera de la respuesta y el requisito de la
+ficha que cubre. `python ejecutar_matriz.py` la ejecuta contra la aplicación
+en memoria, con la clave del archivo `.env` para los análisis, y
+`python verificar_matriz.py` comprueba la matriz y su registro,
+`docs/matriz_pruebas.md`: debe terminar con "6 de 6 comprobaciones
+cumplidas". La matriz del caso modelo, `matriz_modelo.py`, se ejecuta con
+`python ejecutar_matriz.py --matriz matriz_modelo` y termina con
+"Escenarios: 8 de 9 cumplidos": el que no se cumple es la limitación
+declarada más abajo. `python mirar.py GET /alertas` muestra la respuesta a
+una petición suelta.
+
 ## Laboratorio: alertas en vivo y bloqueo real
 
 El archivo `laboratorio/compose.yaml` suma a la solución un laboratorio en
@@ -251,6 +263,10 @@ con sus reglas y sus seis criterios, está en
   escenarios de extremo a extremo, el script que los envía por la interfaz a
   la solución levantada y el verificador de esa ejecución. La bitácora de
   los ajustes hechos con ellos está en `docs/bitacora_ajustes.md`.
+- `matriz_modelo.py`, `matriz_pruebas.py`, `ejecutar_matriz.py`,
+  `verificar_matriz.py` y `mirar.py`: las dos matrices de pruebas de la
+  API, el script que las ejecuta y escribe su registro en `docs/`, el
+  verificador de la matriz y un script para mirar una respuesta.
 - `registrar_ejecucion.py` y `verificar_registro.py`: el generador del
   registro de una ejecución completa, `docs/registro_ejecucion.md`, y su
   verificador. `docs/respaldos.md` deja escrito que ninguna pieza usa un
