@@ -1,0 +1,1 @@
+Se genera con: python verificar_gate3.py --con-docker --escribir | tee docs/gate3_salida.txt
