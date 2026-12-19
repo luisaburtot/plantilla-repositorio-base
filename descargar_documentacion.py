@@ -45,8 +45,13 @@ DESCARGA = (
 SECCIONES = {
     "flow": ("rules/flow-keywords.rst", "flow"),
     "http.uri": ("rules/http-keywords.rst", "http.uri"),
+    "http.method": ("rules/http-keywords.rst", "http.method"),
     "content": ("rules/payload-keywords.rst", "content"),
+    "nocase": ("rules/payload-keywords.rst", "nocase"),
+    "distance": ("rules/payload-keywords.rst", "distance"),
     "itype": ("rules/header-keywords.rst", "itype"),
+    "tcp.flags": ("rules/header-keywords.rst", "tcp.flags"),
+    "threshold": ("rules/thresholding.rst", "threshold"),
     "priority": ("rules/meta.rst", "priority"),
 }
 

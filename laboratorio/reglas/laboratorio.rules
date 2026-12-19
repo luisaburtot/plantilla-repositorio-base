@@ -9,3 +9,17 @@ alert icmp any any -> any any (msg:"LAB sondeo con ping"; itype:8; priority:3; s
 
 # Petición HTTP que intenta leer un archivo de configuración.
 alert http any any -> any any (msg:"LAB lectura de un archivo de configuracion"; flow:established,to_server; http.uri; content:"/.git/config"; priority:2; sid:1000009; rev:1;)
+
+# Petición HTTP que intenta leer el archivo de cuentas del sistema.
+alert http any any -> any any (msg:"LAB lectura de un archivo del sistema"; flow:established,to_server; http.uri; content:"/etc/passwd"; nocase; priority:1; sid:1000003; rev:1;)
+
+# Petición HTTP con una consulta SQL metida en la dirección.
+alert http any any -> any any (msg:"LAB intento de inyeccion SQL"; flow:established,to_server; http.uri; content:"union"; nocase; content:"select"; nocase; distance:0; priority:1; sid:1000004; rev:1;)
+
+# Cinco intentos de inicio de sesión desde una misma dirección en 30
+# segundos.
+alert http any any -> any any (msg:"LAB fuerza bruta contra el inicio de sesion"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/login"; threshold:type both, track by_src, count 5, seconds 30; priority:1; sid:1000005; rev:1;)
+
+# Quince intentos de conexión desde una misma dirección, a puertos distintos
+# del puerto web, en 10 segundos.
+alert tcp any any -> any !80 (msg:"LAB barrido de puertos"; flow:to_server; tcp.flags:S,CE; threshold:type both, track by_src, count 15, seconds 10; priority:2; sid:1000006; rev:1;)

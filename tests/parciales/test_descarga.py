@@ -86,10 +86,10 @@ def test_una_regla_sin_numero_se_salta():
     assert d.leer_reglas('alert icmp any any -> any any (msg:"x";)') == []
 
 
-def test_las_reglas_del_laboratorio_tienen_sus_tres_firmas():
+def test_las_reglas_del_laboratorio_tienen_sus_siete_firmas():
     texto = d.REGLAS.read_text(encoding="utf-8")
     assert [r["sid"] for r in d.leer_reglas(texto)] == [
-        1000001, 1000002, 1000009,
+        1000001, 1000002, 1000009, 1000003, 1000004, 1000005, 1000006,
     ]
 
 
