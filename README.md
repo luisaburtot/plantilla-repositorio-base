@@ -764,5 +764,6 @@ https://github.com/luisaburtot/plantilla-repositorio-base/tags
 | U3.5-Bloque43 | Matriz de riesgos con mitigaciones verificadas: sondas de alucinación y su registro, defensas contra órdenes escondidas probadas con una matriz de ataques, comprobación de fundamentación en la salida y verificador de los riesgos |
 | U3.6-Bloque44 | README técnico completo: diario de fricción del caso modelo, las secciones de instalación, pruebas y decisiones, verificador del README contra el proyecto y prueba en frío sobre un clon limpio |
 | U3.6-Bloque45 | Decisiones de arquitectura y limitaciones conocidas, con su verificador; referencia de la API generada desde ejemplos ejecutados; prueba de transferencia preparada como autoevaluación |
+| M3-Gate3 | Entrega del Gate 3: guion de la defensa y su medidor, ensayo de la demostración con su respaldo, rúbrica y verificador del Gate con su informe, y cuatro ataques nuevos en el laboratorio con su regla y su procedimiento |
 
 Para ver una entrega en particular: https://github.com/luisaburtot/plantilla-repositorio-base/tree/U2.6-Bloque30 (se cambia el nombre de la etiqueta al final).
