@@ -1,1 +1,55 @@
-Se genera con: python verificar_gate3.py --con-docker --escribir | tee docs/gate3_salida.txt
+PASA  ficha -> 1 de 1
+PASA  decisiones -> 7 de 7
+PASA  frio -> 5 de 5
+PASA  demo -> 8 de 8
+PASA  respaldo -> 8 de 8
+PASA  mitigaciones -> 17 de 17
+PASA  ia -> 81 de 81
+ESPERA servicio -> 40 s por el limite de consultas de Gemini
+PASA  servicio -> 13 de 13
+ESPERA api_md -> 13 s por el limite de consultas de Gemini
+PASA  api_md -> 1 de 1
+PASA  dockerfile -> 7 de 7
+PASA  compose -> 7 de 7
+ESPERA pytest -> 59 s por el limite de consultas de Gemini
+PASA  pytest -> 281 de 281
+ESPERA matriz -> 60 s por el limite de consultas de Gemini
+PASA  matriz -> 6 de 6
+PASA  parciales -> 5 de 5
+PASA  riesgos -> 6 de 6
+PASA  secretos -> 5 de 5
+ESPERA readme -> 60 s por el limite de consultas de Gemini
+PASA  readme -> 8 de 8
+FALLA transferencia -> 3 de 6: TRA-1 estructura -> no hay
+      observaciones
+ESPERA guion -> 60 s por el limite de consultas de Gemini
+PASA  guion -> 9 de 9
+PASA  registro -> 6 de 6
+ESPERA stack -> 60 s por el limite de consultas de Gemini
+PASA  stack -> 7 de 7
+ESPERA ejecucion -> 48 s por el limite de consultas de Gemini
+PASA  ejecucion -> 5 de 5
+
+C1 Problema, requerimientos y arquitectura  10.0 / 10
+C2 Funcionamiento end-to-end                25.0 / 25
+C3 Integracion IA, orquestacion y RAG       15.0 / 15
+C4 Backend FastAPI y Docker                 15.0 / 15
+C5 QA, pruebas y evaluacion de calidad      10.0 / 10
+C6 Seguridad, riesgos y trazabilidad        10.0 / 10
+C7 Documentacion tecnica                     3.8 / 5
+C8 Demo y defensa tecnica                   10.0 / 10
+
+Puntaje: 98.8 de 100 (umbral 60)
+Nota: 6.9 (escala 1 a 7; 60 puntos dan 4.0)
+PASA  NC-1 La solucion se ejecuta de punta a punta en el entorno
+      contenerizado
+PASA  NC-2 El servicio expone endpoints funcionales y validados
+PASA  NC-4 Sin credenciales ni datos reales en el repositorio ni en el
+      corpus
+EVALUA NC-3 -> Que el video muestre la solucion corriendo en vivo, no
+      material pregrabado ajeno.
+EVALUA NC-4 -> Que las alertas y los procedimientos sean de ejemplo,
+      no datos reales de la operacion.
+
+Resultado: APRUEBA (puntaje de al menos 60 y nada que falle)
+escrito docs/gate3.md

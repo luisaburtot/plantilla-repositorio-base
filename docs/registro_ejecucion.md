@@ -5,8 +5,8 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-17 23:41:08 |
-| Commit del código | 2b1b82f (sin cambios) |
+| Fecha (UTC) | 2026-12-19 05:28:22 |
+| Commit del código | 046941a (sin cambios) |
 | Python | 3.12.3 |
 | Imágenes | analista-alertas/api:0.4 (healthy), analista-alertas/interfaz:0.2 (healthy) |
 
@@ -24,7 +24,7 @@
 ## Resultados
 
 - Escenarios: 14 de 14 cumplidos (por la interfaz).
-- Pruebas automáticas: 74 pasan, 0 fallan.
+- Pruebas automáticas: 281 pasan, 0 fallan.
 - Ajustes: 3 iteraciones, 2 conservadas (ver docs/bitacora_ajustes.md).
 
 | Escenario | Categoría | Resultado |
