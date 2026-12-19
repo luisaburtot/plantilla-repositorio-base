@@ -62,6 +62,33 @@ cada operación, con ejemplos ejecutados contra el servicio, está en
   descargar la documentación de Suricata, y el entorno de Python de la
   sección siguiente.
 
+## Sistemas donde se puede probar
+
+Todo corre en un solo equipo: no hace falta un servidor ni una máquina
+virtual. El proyecto se desarrolló y se verificó en Linux Mint, con
+Python 3.12 y Docker con Compose. Lo que se puede probar depende de lo que
+el equipo tenga:
+
+| Qué se prueba | Qué necesita el equipo |
+|---|---|
+| Las pruebas de cada componente, con `python -m pytest tests/parciales -q` | Python 3.12 y el entorno de la sección "Instalación para desarrollo". No usan red ni clave. |
+| La suite completa, los verificadores que no usan Docker y el ensayo de la demostración | Lo anterior, el archivo `.env` con la clave de Gemini y conexión a internet. |
+| La solución en contenedores, con `python verificar_stack.py`, y el informe del Gate 3, con `python verificar_gate3.py --con-docker` | Lo anterior y Docker con Compose. |
+| El laboratorio: los ataques, las alertas de Suricata y el bloqueo con nftables | Lo mismo. El laboratorio vive entero en contenedores, en una red aislada, y no cambia el cortafuegos del equipo. |
+
+Cada fila se explica en las secciones "Pruebas" y "Laboratorio: alertas en
+vivo y bloqueo real". En Linux, además, el equipo llega directo a la víctima
+del laboratorio, en la dirección 172.31.250.20: un ataque se puede lanzar
+también desde el propio equipo, con el navegador o con `wget`, y Suricata lo
+ve igual que los del atacante.
+
+En Windows y en macOS no se verificó. Las pruebas, los verificadores y el
+ensayo de la demostración tienen previsto Windows, con la activación del
+entorno que indica la sección siguiente. Con Docker Desktop el equipo no
+llega directo a las direcciones de los contenedores: ahí los ataques tienen
+que salir del contenedor atacante, como en los comandos de la sección del
+laboratorio.
+
 ## Instalación para desarrollo
 
 Hace falta solo para ejecutar las pruebas y los verificadores, o para
@@ -134,7 +161,7 @@ las palabras clave de cada regla y baja del repositorio oficial de Suricata
 la sección que explica cada una, en la versión del detector del
 laboratorio. Lo deja en `datos/documentacion/`, con un índice que dice qué
 textos corresponden a cada firma, y termina con "escrito
-datos/documentacion: 6 textos para 3 firmas". Los textos están en inglés,
+datos/documentacion: 11 textos para 7 firmas". Los textos están en inglés,
 como los publica Suricata; la explicación del agente sale en español.
 
 `python descargar_documentacion.py --comprobar` no descarga nada: dice si lo
@@ -319,6 +346,51 @@ esta carpeta. Debe terminar con "5 de 5 pasos cumplidos". Solo ve lo que
 está guardado en un commit, necesita el puerto 8000 libre y tarda unos
 minutos, porque instala las librerías de nuevo.
 
+### Gate 3: la defensa, la demostración y el informe
+
+El guion de la defensa está en `docs/defensa.md`: cinco partes
+(problema, arquitectura, riesgos, demostración y cierre) que caben en ocho
+minutos. `python medir_guion.py` lo mide contra el proyecto —el tiempo,
+los identificadores que cita, los riesgos de mayor residual, las cifras,
+las tecnologías y la lista de la demostración— y debe terminar con "9 de 9
+comprobaciones cumplidas". Para comprobar la cifra de pruebas que dice el
+guion ejecuta la suite completa, con ocho consultas a Gemini: necesita la
+clave del archivo `.env`. Sin clave, las pruebas que consultan a Gemini se
+saltan y la regla GUION-5 dice cuántas pasaron.
+
+`python ensayo_demo.py` ensaya los siete pasos de la demostración contra el
+servicio real: arranca una copia con la clave de Gemini en el puerto 8000 y
+otra sin clave en el 8001, para el último paso, y comprueba el estado y los
+fragmentos clave de cada respuesta. También mide el tiempo: lo que se dice,
+ocho segundos de teclado por paso y lo que tarda el servicio tienen que
+caber en los dos minutos de la demostración. Debe terminar con "8 de 8
+comprobaciones cumplidas". Necesita los puertos 8000 y 8001 libres y la
+clave del archivo `.env`. `python ensayo_demo.py --respaldo` escribe `docs/demo_respaldo.md`,
+la página que se muestra si la demostración falla en vivo; `python
+ensayo_demo.py --comprobar` falla si ese respaldo quedó viejo. Como el
+agente es real, el respaldo se compara por el estado y los fragmentos clave,
+no por el texto que redacta Gemini, que cambia en cada análisis.
+
+`python verificar_gate3.py` reúne la evidencia de todo el proyecto con la
+rúbrica de `rubrica_gate3.py` —ocho criterios que suman 100 y cuatro
+criterios que no se compensan— y calcula el puntaje. No repite ninguna
+comprobación: ejecuta los verificadores anteriores y agrupa lo que cumplen.
+Sin Docker deja fuera lo que vive en los contenedores y marca el resultado
+como PROVISIONAL; `python verificar_gate3.py --con-docker` apaga lo que
+esté levantado, también el laboratorio, levanta y apaga la solución por su
+cuenta y da el veredicto final. `python verificar_gate3.py --con-docker
+--escribir` guarda el informe en `docs/gate3.md`. Lo que imprime también es
+parte de lo que se entrega, y se guarda con
+`python verificar_gate3.py --con-docker --escribir | tee docs/gate3_salida.txt`.
+
+Trece de esas comprobaciones consultan a Gemini, con 63 consultas entre
+todas. Gemini limita las consultas por minuto, así que el verificador
+espera antes de cada una lo necesario para no hacer más de 10 en 60
+segundos, y lo avisa con una línea que empieza con ESPERA. Completo tarda
+unos diez minutos. Sin `--con-docker` el verificador no toca los
+contenedores: si la solución está levantada hay que apagarla antes, porque
+la prueba en frío y el ensayo usan los puertos 8000 y 8001.
+
 ## Laboratorio: alertas en vivo y bloqueo real
 
 El archivo `laboratorio/compose.yaml` suma a la solución un laboratorio en
@@ -373,6 +445,57 @@ la misma firma y el mismo origen, mientras el bloqueo de la anterior esté
 pendiente o vigente, ni durante los 60 segundos que siguen a su análisis.
 La interfaz muestra esa alerta con la nota "Igual a" y el identificador de
 la anterior, y se puede analizar a mano con su botón Analizar.
+
+### Ataques que detecta el laboratorio
+
+Suricata carga las reglas de `laboratorio/reglas/laboratorio.rules`. Cada
+firma tiene su procedimiento en `datos/procedimientos/`, salvo la última,
+que no tiene ninguno para que se vea que el agente la escala:
+
+| Ataque | Firma | Procedimiento | Con el agente en automático |
+|---|---|---|---|
+| Acceso al panel de administración | 1000001 | P-01 | el agente bloquea |
+| Sondeo con ping | 1000002 | P-02 | espera a una persona |
+| Lectura de un archivo del sistema | 1000003 | P-03 | el agente bloquea |
+| Intento de inyección SQL | 1000004 | P-04 | el agente bloquea |
+| Fuerza bruta contra el inicio de sesión | 1000005 | P-05 | el agente bloquea |
+| Barrido de puertos | 1000006 | P-06 | el agente bloquea |
+| Lectura de un archivo de configuración | 1000009 | ninguno | se escala |
+
+Los cuatro ataques que siguen se lanzan desde el atacante del laboratorio,
+igual que el de la página de administración. Todos terminan con error,
+porque la víctima no tiene esas páginas ni esos puertos: lo que importa es
+que el tráfico viaja y Suricata lo ve. Mientras un bloqueo está vigente, el
+atacante no llega a la víctima: entre un ataque y el siguiente hay que
+esperar los 60 segundos del plazo.
+
+Lectura de un archivo del sistema:
+
+```
+docker compose -f compose.yaml -f laboratorio/compose.yaml exec -T atacante wget -q -T 5 -O /dev/null "http://victima/ver?pagina=../../../../etc/passwd"
+```
+
+Intento de inyección SQL:
+
+```
+docker compose -f compose.yaml -f laboratorio/compose.yaml exec -T atacante wget -q -T 5 -O /dev/null "http://victima/buscar?q=1%20UNION%20SELECT%20usuario,clave%20FROM%20usuarios"
+```
+
+Fuerza bruta, con seis intentos de inicio de sesión seguidos:
+
+```
+docker compose -f compose.yaml -f laboratorio/compose.yaml exec -T atacante sh -c 'for i in 1 2 3 4 5 6; do wget -q -T 5 -O /dev/null --post-data="usuario=admin&clave=prueba$i" http://victima/login; done'
+```
+
+Barrido de puertos, del 20 al 60:
+
+```
+docker compose -f compose.yaml -f laboratorio/compose.yaml exec -T atacante sh -c 'for p in $(seq 20 60); do wget -q -T 1 -O /dev/null http://victima:$p/; done'
+```
+
+Las reglas son de ejemplo: reconocen cada ataque por un texto de la petición
+o por un conteo. Sirven para el laboratorio, no para un servidor en
+producción.
 
 El verificador del laboratorio hace este recorrido en los dos modos y mide
 los tiempos. Tarda unos cinco minutos, hace dos consultas a Gemini para los
@@ -594,6 +717,12 @@ con sus reglas y sus seis criterios, está en
   `verificar_entrega.py`: las comprobaciones ejecutables de cada entrega.
 - `docs/ficha_diseno_funcional.md`: el problema, el alcance, la
   arquitectura, los criterios de aceptación y el plan del proyecto.
+- `docs/defensa.md`, `medir_guion.py`, `ensayo_demo.py`,
+  `docs/demo_respaldo.md`, `rubrica_gate3.py`, `verificar_gate3.py`,
+  `docs/gate3.md` y `docs/gate3_salida.txt`: el guion de la defensa y su
+  medidor, el ensayo de la demostración con su respaldo, la rúbrica del
+  Gate 3, el verificador que calcula el puntaje, el informe que escribe y
+  lo que imprimió al escribirlo.
 
 ## Módulos anteriores
 
