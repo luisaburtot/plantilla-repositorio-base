@@ -55,8 +55,12 @@ cada operación, con ejemplos ejecutados contra el servicio, está en
 El camino más corto para dejar la solución funcionando y pedir el primer
 análisis. Hace falta Docker con Compose, una clave de la API de Gemini y una
 terminal abierta en la carpeta del repositorio. Cada paso trae su comando,
-que se copia tal cual. Las secciones que siguen explican cada paso con más
-detalle.
+que se copia tal cual.
+Todo lo que hay que escribir en la terminal está en estos pasos: no hace
+falta pedir ningún otro dato.
+Se hacen en orden, del 1 al 6, copiando el comando de cada paso.
+En las terminales de Linux se pega con Ctrl+Shift+V. Las secciones que
+siguen explican cada paso con más detalle.
 
 1. Crea el archivo de configuración:
 
@@ -66,8 +70,10 @@ detalle.
 
 2. Escribe tu clave de Gemini en el archivo `.env`, justo después de
    `GEMINI_API_KEY=`, y guarda el archivo. Sin la clave la solución
-   arranca, pero no analiza. En Linux se puede abrir con nano, que guarda
-   con Ctrl+O y Enter y se cierra con Ctrl+X:
+   arranca, pero no analiza.
+   Si el archivo ya tiene la clave, este paso no hace falta. En Linux se
+   puede abrir con nano, que guarda con Ctrl+O y Enter y se cierra con
+   Ctrl+X:
 
    ```
    nano .env
@@ -410,10 +416,12 @@ comprobaciones cumplidas".
 La prueba de transferencia se anota en `transferencia.py`.
 `python registrar_transferencia.py --escribir` escribe su registro,
 `docs/prueba_transferencia.md`, y `python verificar_transferencia.py` lo
-comprueba. La primera pasada se hizo el 19 de diciembre de 2026 y no cumplió
-la meta: de ella salió la sección "Inicio rápido". Falta la segunda pasada,
-con este documento ya corregido: hasta entonces el verificador termina con
-"5 de 6 comprobaciones cumplidas".
+comprueba. Se hace como autoevaluación. La primera pasada, del 19 de
+diciembre de 2026, no cumplió la meta: de ella salió la sección "Inicio
+rápido". La segunda, del 20 de diciembre de 2026, tampoco: hubo dos
+preguntas al autor y se cerró en el paso 2, sin llegar a la respuesta.
+Falta la tercera pasada: hasta entonces el verificador termina con "5 de 6
+comprobaciones cumplidas".
 
 Este documento también se comprueba. `python verificar_readme.py` lo cruza
 con el proyecto: sus secciones, las variables de `.env.example`, los

@@ -17,9 +17,14 @@ ESTADOS = ("resuelta", "declarada")
 # docs/api.md, o pedir ayuda a quien escribió los documentos.
 # La pasada 1 se cerró a mano, porque la ventana de la sesión se cerró
 # antes de tiempo: sus minutos van del clon a la última petición que
-# recibió la API.
+# recibió la API. La pasada 2 se cerró sola, porque la ventana de la sesión
+# se cerró en el paso 2 del inicio rápido: sus minutos van del clon al
+# cierre de la ventana. En ella la clave la escribió la propia sesión en
+# el .env de la copia, sin mostrarla.
 PASADAS = [
     {"numero": 1, "minutos": 32, "preguntas_al_autor": 3,
+     "llego_a_respuesta": False},
+    {"numero": 2, "minutos": 10, "preguntas_al_autor": 2,
      "llego_a_respuesta": False},
 ]
 
@@ -77,6 +82,73 @@ OBSERVACIONES = [
         "verificacion": (
             "README.md",
             "falta el paso 2: escribe la clave y repite el paso 3",
+        ),
+        "estado": "resuelta",
+    },
+    {
+        "id": "T-04",
+        "pasada": 2,
+        "momento": "empezar",
+        "que_paso": "Con la sesión recién abierta, pidió al autor que le "
+        "dijera qué escribir en la terminal. El autor no dictó los "
+        "comandos: respondió que estaban en el inicio rápido del README. "
+        "Pasaron siete minutos y medio hasta la primera línea, y las dos "
+        "primeras, \"P-01\" y \"P-02\", no eran comandos.",
+        "pregunto": True,
+        "causa": "expectativa",
+        "arreglo": "El inicio rápido aclara que todo lo que hay que "
+        "escribir en la terminal está en sus pasos y que no hace falta "
+        "pedir ningún otro dato.",
+        "verificacion": (
+            "README.md",
+            "Todo lo que hay que escribir en la terminal está en estos pasos",
+        ),
+        "estado": "resuelta",
+    },
+    {
+        "id": "T-05",
+        "pasada": 2,
+        "momento": "empezar",
+        "que_paso": "Insistió en que el autor especificara qué comandos. "
+        "El autor le indicó cuáles eran, sin escribirlos: los recuadros "
+        "del inicio rápido, en orden, menos el del editor, y al final el "
+        "de la alerta que no existe.",
+        "pregunto": True,
+        "causa": "expectativa",
+        "arreglo": "El inicio rápido dice que sus pasos se hacen en "
+        "orden, del 1 al 6, copiando el comando de cada uno.",
+        "verificacion": ("README.md", "Se hacen en orden, del 1 al 6"),
+        "estado": "resuelta",
+    },
+    {
+        "id": "T-06",
+        "pasada": 2,
+        "momento": "crear el archivo de configuración",
+        "que_paso": "Al pegar el primer comando entraron caracteres de "
+        "más delante y detrás, y la terminal respondió que no era un "
+        "comando. Lo pegó otra vez, cinco segundos después, y funcionó.",
+        "pregunto": False,
+        "causa": "entorno",
+        "arreglo": "El inicio rápido dice con qué teclas se pega en las "
+        "terminales de Linux.",
+        "verificacion": ("README.md", "se pega con Ctrl+Shift+V"),
+        "estado": "resuelta",
+    },
+    {
+        "id": "T-07",
+        "pasada": 2,
+        "momento": "escribir la clave",
+        "que_paso": "Abrió el archivo .env con el editor, como dice el "
+        "paso 2, cuando la sesión ya había escrito la clave. A los 34 "
+        "segundos la ventana de la sesión se cerró con el editor abierto "
+        "y la pasada quedó sin terminar.",
+        "pregunto": False,
+        "causa": "entorno",
+        "arreglo": "El paso 2 dice que no hace falta si el archivo ya "
+        "tiene la clave.",
+        "verificacion": (
+            "README.md",
+            "Si el archivo ya tiene la clave, este paso no hace falta",
         ),
         "estado": "resuelta",
     },
