@@ -5,13 +5,13 @@ PASA  demo -> 8 de 8
 PASA  respaldo -> 8 de 8
 PASA  mitigaciones -> 17 de 17
 PASA  ia -> 81 de 81
-ESPERA servicio -> 40 s por el limite de consultas de Gemini
+ESPERA servicio -> 41 s por el limite de consultas de Gemini
 PASA  servicio -> 13 de 13
-ESPERA api_md -> 13 s por el limite de consultas de Gemini
+ESPERA api_md -> 10 s por el limite de consultas de Gemini
 PASA  api_md -> 1 de 1
 PASA  dockerfile -> 7 de 7
 PASA  compose -> 7 de 7
-ESPERA pytest -> 59 s por el limite de consultas de Gemini
+ESPERA pytest -> 60 s por el limite de consultas de Gemini
 PASA  pytest -> 281 de 281
 ESPERA matriz -> 60 s por el limite de consultas de Gemini
 PASA  matriz -> 6 de 6
@@ -20,8 +20,7 @@ PASA  riesgos -> 6 de 6
 PASA  secretos -> 5 de 5
 ESPERA readme -> 60 s por el limite de consultas de Gemini
 PASA  readme -> 8 de 8
-FALLA transferencia -> 3 de 6: TRA-1 estructura -> no hay
-      observaciones
+PASA  transferencia -> 6 de 6
 ESPERA guion -> 60 s por el limite de consultas de Gemini
 PASA  guion -> 9 de 9
 PASA  registro -> 6 de 6
@@ -36,11 +35,11 @@ C3 Integracion IA, orquestacion y RAG       15.0 / 15
 C4 Backend FastAPI y Docker                 15.0 / 15
 C5 QA, pruebas y evaluacion de calidad      10.0 / 10
 C6 Seguridad, riesgos y trazabilidad        10.0 / 10
-C7 Documentacion tecnica                     3.8 / 5
+C7 Documentacion tecnica                     5.0 / 5
 C8 Demo y defensa tecnica                   10.0 / 10
 
-Puntaje: 98.8 de 100 (umbral 60)
-Nota: 6.9 (escala 1 a 7; 60 puntos dan 4.0)
+Puntaje: 100.0 de 100 (umbral 60)
+Nota: 7.0 (escala 1 a 7; 60 puntos dan 4.0)
 PASA  NC-1 La solucion se ejecuta de punta a punta en el entorno
       contenerizado
 PASA  NC-2 El servicio expone endpoints funcionales y validados
