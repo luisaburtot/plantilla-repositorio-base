@@ -50,6 +50,84 @@ depende del análisis: se puede pedir antes o después. La referencia de
 cada operación, con ejemplos ejecutados contra el servicio, está en
 `docs/api.md`.
 
+## Inicio rápido
+
+El camino más corto para dejar la solución funcionando y pedir el primer
+análisis. Hace falta Docker con Compose, una clave de la API de Gemini y una
+terminal abierta en la carpeta del repositorio. Cada paso trae su comando,
+que se copia tal cual. Las secciones que siguen explican cada paso con más
+detalle.
+
+1. Crea el archivo de configuración:
+
+   ```
+   cp .env.example .env
+   ```
+
+2. Escribe tu clave de Gemini en el archivo `.env`, justo después de
+   `GEMINI_API_KEY=`, y guarda el archivo. Sin la clave la solución
+   arranca, pero no analiza. En Linux se puede abrir con nano, que guarda
+   con Ctrl+O y Enter y se cierra con Ctrl+X:
+
+   ```
+   nano .env
+   ```
+
+3. Levanta la solución. La primera vez tarda unos minutos:
+
+   ```
+   docker compose up -d --build
+   ```
+
+4. Comprueba que responde y que tiene la clave:
+
+   ```
+   curl -s http://127.0.0.1:8000/salud
+   ```
+
+   Debe traer `"estado":"ok"` y `"modelo":"configurado"`. Si dice "sin
+   clave", falta el paso 2: escribe la clave y repite el paso 3.
+
+5. Pide el análisis de la alerta A-001:
+
+   ```
+   curl -s -X POST http://127.0.0.1:8000/alertas/A-001/analisis
+   ```
+
+   Tarda unos segundos. La respuesta trae la acción "bloquear" y, en las
+   fuentes, el procedimiento P-01. Si responde 503 con
+   "modelo_no_disponible", Gemini no entregó una respuesta: repite el
+   comando. Si sigue igual, el mensaje dice el motivo y la sección
+   "Problemas frecuentes", qué hacer.
+
+6. Consulta el bloqueo que ese análisis dejó propuesto:
+
+   ```
+   curl -s http://127.0.0.1:8000/alertas/A-001/decision
+   ```
+
+   Debe traer `"estado":"pendiente"`: espera la decisión de una persona.
+
+Con eso la solución está en marcha. Para analizar otra alerta, cambia el
+identificador en el comando del paso 5. Esto es lo que debe responder cada
+alerta de prueba:
+
+| Alertas | Firma | Acción | Fuentes |
+|---|---|---|---|
+| A-001 a A-004 | Acceso al panel de administración | bloquear | el procedimiento P-01 |
+| A-005 a A-008 | Sondeo con ping | bloquear | el procedimiento P-02 |
+| A-009 y A-010 | Lectura de un archivo de configuración, sin procedimiento | escalar | ninguna |
+
+Una alerta que no existe responde 404 con el código "no_encontrado":
+
+```
+curl -s -X POST http://127.0.0.1:8000/alertas/A-011/analisis
+```
+
+La interfaz web queda en http://127.0.0.1:8080 y la referencia de cada
+operación, con sus ejemplos, en `docs/api.md`. Para apagar la solución:
+`docker compose down`.
+
 ## Requisitos
 
 - Docker con Compose. Comprueba con `docker compose version`.
@@ -330,10 +408,12 @@ las limitaciones que el código declara: debe terminar con "7 de 7
 comprobaciones cumplidas".
 
 La prueba de transferencia se anota en `transferencia.py`.
-`python registrar_transferencia.py --escribir` escribe su registro y
-`python verificar_transferencia.py` lo comprueba. La sesión todavía no se
-hizo: hasta entonces el verificador termina con "3 de 6 comprobaciones
-cumplidas".
+`python registrar_transferencia.py --escribir` escribe su registro,
+`docs/prueba_transferencia.md`, y `python verificar_transferencia.py` lo
+comprueba. La primera pasada se hizo el 19 de diciembre de 2026 y no cumplió
+la meta: de ella salió la sección "Inicio rápido". Falta la segunda pasada,
+con este documento ya corregido: hasta entonces el verificador termina con
+"5 de 6 comprobaciones cumplidas".
 
 Este documento también se comprueba. `python verificar_readme.py` lo cruza
 con el proyecto: sus secciones, las variables de `.env.example`, los
