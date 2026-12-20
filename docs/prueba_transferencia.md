@@ -3,7 +3,7 @@
 Fecha: 2026-12-20
 Lector: el propio autor, en autoevaluación, en Linux Mint
 Meta: llegar a la primera respuesta en 30 minutos o menos y sin preguntas.
-Huella del registro: afdffc3e3a81
+Huella del registro: acc5db07e557
 
 ## Pasadas
 
@@ -11,6 +11,7 @@ Huella del registro: afdffc3e3a81
 |--------|---------|--------------------|-----------|
 | 1 | 32 | 3 | no cumple |
 | 2 | 10 | 2 | no cumple |
+| 3 | 2 | 0 | cumple |
 
 ## Observaciones
 
@@ -23,3 +24,4 @@ Huella del registro: afdffc3e3a81
 | T-05 | 2 | empezar | Insistió en que el autor especificara qué comandos. El autor le indicó cuáles eran, sin escribirlos: los recuadros del inicio rápido, en orden, menos el del editor, y al final el de la alerta que no existe. | expectativa | El inicio rápido dice que sus pasos se hacen en orden, del 1 al 6, copiando el comando de cada uno. | resuelta |
 | T-06 | 2 | crear el archivo de configuración | Al pegar el primer comando entraron caracteres de más delante y detrás, y la terminal respondió que no era un comando. Lo pegó otra vez, cinco segundos después, y funcionó. | entorno | El inicio rápido dice con qué teclas se pega en las terminales de Linux. | resuelta |
 | T-07 | 2 | escribir la clave | Abrió el archivo .env con el editor, como dice el paso 2, cuando la sesión ya había escrito la clave. A los 34 segundos la ventana de la sesión se cerró con el editor abierto y la pasada quedó sin terminar. | entorno | El paso 2 dice que no hace falta si el archivo ya tiene la clave. | resuelta |
+| T-08 | 3 | cerrar | Hizo los seis pasos numerados del inicio rápido y cerró la pasada. No pidió el análisis de una alerta que no existe ni el de otras dos alertas, que el README traía después de los pasos, sin número. La sesión le avisó de lo que faltaba y confirmó el cierre. | documentacion | El inicio rápido presenta lo que viene después del paso 6 como dos pruebas más: analizar otra alerta y pedir una que no existe. | resuelta |

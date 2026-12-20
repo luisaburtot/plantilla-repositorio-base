@@ -20,12 +20,16 @@ ESTADOS = ("resuelta", "declarada")
 # recibió la API. La pasada 2 se cerró sola, porque la ventana de la sesión
 # se cerró en el paso 2 del inicio rápido: sus minutos van del clon al
 # cierre de la ventana. En ella la clave la escribió la propia sesión en
-# el .env de la copia, sin mostrarla.
+# el .env de la copia, sin mostrarla. La pasada 3 se cerró con la orden de
+# la sesión, después del paso 6: sus minutos van del clon a ese cierre, y
+# la clave también la escribió la sesión.
 PASADAS = [
     {"numero": 1, "minutos": 32, "preguntas_al_autor": 3,
      "llego_a_respuesta": False},
     {"numero": 2, "minutos": 10, "preguntas_al_autor": 2,
      "llego_a_respuesta": False},
+    {"numero": 3, "minutos": 2, "preguntas_al_autor": 0,
+     "llego_a_respuesta": True},
 ]
 
 # Una entrada por observación. Las de causa "documentacion", "entorno" o
@@ -150,6 +154,23 @@ OBSERVACIONES = [
             "README.md",
             "Si el archivo ya tiene la clave, este paso no hace falta",
         ),
+        "estado": "resuelta",
+    },
+    {
+        "id": "T-08",
+        "pasada": 3,
+        "momento": "cerrar",
+        "que_paso": "Hizo los seis pasos numerados del inicio rápido y "
+        "cerró la pasada. No pidió el análisis de una alerta que no "
+        "existe ni el de otras dos alertas, que el README traía después "
+        "de los pasos, sin número. La sesión le avisó de lo que faltaba "
+        "y confirmó el cierre.",
+        "pregunto": False,
+        "causa": "documentacion",
+        "arreglo": "El inicio rápido presenta lo que viene después del "
+        "paso 6 como dos pruebas más: analizar otra alerta y pedir una "
+        "que no existe.",
+        "verificacion": ("README.md", "Quedan dos pruebas más, para seguir"),
         "estado": "resuelta",
     },
 ]

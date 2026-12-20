@@ -114,9 +114,9 @@ siguen explican cada paso con más detalle.
 
    Debe traer `"estado":"pendiente"`: espera la decisión de una persona.
 
-Con eso la solución está en marcha. Para analizar otra alerta, cambia el
-identificador en el comando del paso 5. Esto es lo que debe responder cada
-alerta de prueba:
+Con eso la solución está en marcha. Quedan dos pruebas más, para seguir.
+La primera, analizar otra alerta: cambia el identificador en el comando del
+paso 5. Esto es lo que debe responder cada alerta de prueba:
 
 | Alertas | Firma | Acción | Fuentes |
 |---|---|---|---|
@@ -124,7 +124,8 @@ alerta de prueba:
 | A-005 a A-008 | Sondeo con ping | bloquear | el procedimiento P-02 |
 | A-009 y A-010 | Lectura de un archivo de configuración, sin procedimiento | escalar | ninguna |
 
-Una alerta que no existe responde 404 con el código "no_encontrado":
+La segunda, pedir una alerta que no existe: responde 404 con el código
+"no_encontrado":
 
 ```
 curl -s -X POST http://127.0.0.1:8000/alertas/A-011/analisis
@@ -416,12 +417,13 @@ comprobaciones cumplidas".
 La prueba de transferencia se anota en `transferencia.py`.
 `python registrar_transferencia.py --escribir` escribe su registro,
 `docs/prueba_transferencia.md`, y `python verificar_transferencia.py` lo
-comprueba. Se hace como autoevaluación. La primera pasada, del 19 de
-diciembre de 2026, no cumplió la meta: de ella salió la sección "Inicio
-rápido". La segunda, del 20 de diciembre de 2026, tampoco: hubo dos
-preguntas al autor y se cerró en el paso 2, sin llegar a la respuesta.
-Falta la tercera pasada: hasta entonces el verificador termina con "5 de 6
-comprobaciones cumplidas".
+comprueba: debe terminar con "6 de 6 comprobaciones cumplidas". Se hizo
+como autoevaluación, en tres pasadas. La primera, del 19 de diciembre de
+2026, no cumplió la meta: de ella salió la sección "Inicio rápido". La
+segunda, del 20 de diciembre de 2026, tampoco: hubo dos preguntas al autor
+y se cerró en el paso 2, sin llegar a la respuesta. La tercera, del mismo
+día, siguió los seis pasos del inicio rápido y llegó a la primera
+respuesta en un minuto y sin preguntas: cumplió la meta.
 
 Este documento también se comprueba. `python verificar_readme.py` lo cruza
 con el proyecto: sus secciones, las variables de `.env.example`, los
